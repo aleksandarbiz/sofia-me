@@ -1,0 +1,593 @@
+{
+ "catalogV": 2,
+ "products": [
+  {
+   "id": "set",
+   "img": "assets/img/set.webp",
+   "cat": "set",
+   "size": "5 kom",
+   "price": 19.9,
+   "old": 21.8,
+   "stock": 24,
+   "badge": "best",
+   "wide": true,
+   "name": {
+    "me": "Set za čišćenje cijele kuće",
+    "en": "Whole-home cleaning set",
+    "ru": "Набор для уборки всего дома"
+   },
+   "short": {
+    "me": "Pet proizvoda za svaki kutak doma — kuhinja, kupatilo, staklo, podovi i posuđe.",
+    "en": "Five products for every corner of your home — kitchen, bathroom, glass, floors and dishes.",
+    "ru": "Пять средств для каждого уголка дома — кухня, ванная, стекло, полы и посуда."
+   },
+   "desc": {
+    "me": "Kompletna SOFIA linija u jednom paketu. Sredstvo za podove 950 ml, staklo 750 ml, kupatilo 750 ml, kuhinju 750 ml i posuđe 1 l. Blaga formula sa više od 98% sastojaka prirodnog porijekla, nježna prema koži i bezbjedna za udisanje.",
+    "en": "The complete SOFIA line in one package: floor cleaner 950 ml, glass 750 ml, bathroom 750 ml, kitchen 750 ml and dish liquid 1 l. A mild formula with over 98% ingredients of natural origin, gentle on skin and safe to breathe.",
+    "ru": "Вся линейка SOFIA в одном наборе: средство для полов 950 мл, для стекла 750 мл, для ванной 750 мл, для кухни 750 мл и для посуды 1 л. Мягкая формула: более 98% ингредиентов природного происхождения, бережна к коже и безопасна при вдыхании."
+   },
+   "use": {
+    "me": "Svaki proizvod koristite prema uputstvu na etiketi. Čuvati van domašaja djece, na temperaturi od 5 do 25 °C.",
+    "en": "Use each product according to its label. Keep out of reach of children, store at 5–25 °C.",
+    "ru": "Используйте каждое средство согласно этикетке. Хранить в недоступном для детей месте при температуре 5–25 °C."
+   },
+   "cost": 9.4,
+   "min": null,
+   "active": true,
+   "order": 0
+  },
+  {
+   "id": "kuhinja",
+   "img": "assets/img/kuhinja-v2.webp",
+   "cat": "kitchen",
+   "size": "750 ml",
+   "price": 4.2,
+   "stock": 38,
+   "name": {
+    "me": "Sredstvo za čišćenje kuhinje",
+    "en": "Kitchen cleaner",
+    "ru": "Средство для кухни"
+   },
+   "short": {
+    "me": "Uklanja masnoću sa radnih površina, šporeta i sudopere — bez oštrih isparenja.",
+    "en": "Lifts grease from worktops, hobs and sinks — without harsh fumes.",
+    "ru": "Удаляет жир со столешниц, плит и моек — без резких испарений."
+   },
+   "desc": {
+    "me": "Prirodno sredstvo za svakodnevno čišćenje kuhinje. Efikasno uklanja masnoću i nečistoće sa radnih ploča, šporeta, aspiratora, sudopera i pločica, a pritom ne ostavlja jak hemijski miris u prostoru gdje pripremate hranu.",
+    "en": "A natural everyday kitchen cleaner. It effectively removes grease and dirt from worktops, hobs, hoods, sinks and tiles — without leaving a strong chemical smell where you cook.",
+    "ru": "Натуральное средство для ежедневной уборки кухни. Эффективно удаляет жир и загрязнения со столешниц, плит, вытяжек, моек и плитки, не оставляя резкого химического запаха там, где вы готовите."
+   },
+   "use": {
+    "me": "Poprskajte površinu, ostavite nekoliko sekundi da djeluje i obrišite vlažnom krpom.",
+    "en": "Spray the surface, leave for a few seconds and wipe with a damp cloth.",
+    "ru": "Распылите на поверхность, оставьте на несколько секунд и протрите влажной салфеткой."
+   },
+   "cost": 1.85,
+   "min": null,
+   "active": true,
+   "order": 1
+  },
+  {
+   "id": "kupatilo",
+   "img": "assets/img/kupatilo-v2.webp",
+   "group": "kupatilo",
+   "cat": "bath",
+   "size": "750 ml",
+   "price": 4.4,
+   "stock": 31,
+   "scent": true,
+   "name": {
+    "me": "Sredstvo za čišćenje kupatila",
+    "en": "Bathroom cleaner",
+    "ru": "Средство для ванной"
+   },
+   "short": {
+    "me": "Lavanda. Za lavabo, kadu, tuš kabinu i pločice — sjaj bez agresivne hemije.",
+    "en": "Lavender. For basins, tubs, showers and tiles — shine without aggressive chemicals.",
+    "ru": "Лаванда. Для раковин, ванн, душевых и плитки — блеск без агрессивной химии."
+   },
+   "desc": {
+    "me": "Prirodno sredstvo za čišćenje sanitarija sa nježnim mirisom lavande. Uklanja kamenac i svakodnevne naslage sa lavaboa, kade, tuš kabine, slavina i pločica, bez hlora i izbjeljivača.",
+    "en": "A natural sanitary cleaner with a soft lavender scent. Removes limescale and everyday build-up from basins, tubs, showers, taps and tiles — without chlorine or bleach.",
+    "ru": "Натуральное средство для сантехники с нежным ароматом лаванды. Удаляет известковый налёт и бытовые загрязнения с раковин, ванн, душевых, смесителей и плитки — без хлора и отбеливателей."
+   },
+   "use": {
+    "me": "Nanesite na površinu, ostavite 1–2 minuta, prebrišite i isperite vodom.",
+    "en": "Apply, leave for 1–2 minutes, wipe and rinse with water.",
+    "ru": "Нанесите, оставьте на 1–2 минуты, протрите и смойте водой."
+   },
+   "cost": 1.95,
+   "min": null,
+   "active": true,
+   "order": 2
+  },
+  {
+   "id": "staklo",
+   "img": "assets/img/staklo-v2.webp",
+   "group": "staklo",
+   "cat": "glass",
+   "size": "750 ml",
+   "price": 3.9,
+   "stock": 27,
+   "scent": true,
+   "name": {
+    "me": "Sredstvo za pranje stakla",
+    "en": "Glass cleaner",
+    "ru": "Средство для стекла"
+   },
+   "short": {
+    "me": "Lavanda. Prozori, ogledala i staklene površine bez tragova i mrlja.",
+    "en": "Lavender. Windows, mirrors and glass — streak-free.",
+    "ru": "Лаванда. Окна, зеркала и стекло — без разводов."
+   },
+   "desc": {
+    "me": "Prirodno sredstvo za staklene površine sa mirisom lavande. Ostavlja prozore, ogledala, staklene stolove i vitrine kristalno čistim, bez tragova i bez jakog mirisa alkohola.",
+    "en": "A natural lavender glass cleaner. Leaves windows, mirrors, glass tables and cabinets crystal clear, streak-free and without a strong alcohol smell.",
+    "ru": "Натуральное средство для стекла с ароматом лаванды. Окна, зеркала, стеклянные столы и витрины — кристально чистые, без разводов и резкого запаха спирта."
+   },
+   "use": {
+    "me": "Poprskajte staklo i obrišite suvom krpom od mikrofibera.",
+    "en": "Spray onto glass and wipe with a dry microfibre cloth.",
+    "ru": "Распылите на стекло и протрите сухой салфеткой из микрофибры."
+   },
+   "cost": 1.7,
+   "min": null,
+   "active": true,
+   "order": 3
+  },
+  {
+   "id": "podovi",
+   "img": "assets/img/podovi-v2.webp",
+   "group": "podovi",
+   "cat": "floor",
+   "size": "950 ml",
+   "price": 4.9,
+   "stock": 22,
+   "scent": true,
+   "name": {
+    "me": "Sredstvo za čišćenje podova",
+    "en": "Floor cleaner",
+    "ru": "Средство для полов"
+   },
+   "short": {
+    "me": "Lavanda. Za parket, laminat i pločice — bezbjedno tamo gdje se djeca i ljubimci igraju.",
+    "en": "Lavender. For parquet, laminate and tiles — safe where kids and pets play.",
+    "ru": "Лаванда. Для паркета, ламината и плитки — безопасно там, где играют дети и питомцы."
+   },
+   "desc": {
+    "me": "Koncentrovano prirodno sredstvo za sve vrste podova sa mirisom lavande. Čisti bez ostavljanja ljepljivog sloja i bezbjedno je za površine po kojima puze bebe i šetaju kućni ljubimci.",
+    "en": "A concentrated natural cleaner for all floor types, with a lavender scent. Cleans without a sticky film and is safe for surfaces where babies crawl and pets walk.",
+    "ru": "Концентрированное натуральное средство для всех типов полов с ароматом лаванды. Не оставляет липкого слоя и безопасно для поверхностей, по которым ползают малыши и ходят питомцы."
+   },
+   "use": {
+    "me": "Razblažite 1 čep (oko 30 ml) u 5 l mlake vode i perite pod kao i obično.",
+    "en": "Dilute 1 cap (about 30 ml) in 5 l of lukewarm water and mop as usual.",
+    "ru": "Разведите 1 колпачок (около 30 мл) в 5 л тёплой воды и мойте пол как обычно."
+   },
+   "cost": 2.15,
+   "min": null,
+   "active": true,
+   "order": 4
+  },
+  {
+   "id": "sudovi-1l",
+   "img": "assets/img/sudovi1l-v2.webp",
+   "group": "sudovi",
+   "cat": "dish",
+   "size": "1 l",
+   "price": 4.4,
+   "stock": 45,
+   "name": {
+    "me": "Sredstvo za pranje posuđa",
+    "en": "Dishwashing liquid",
+    "ru": "Средство для мытья посуды"
+   },
+   "short": {
+    "me": "Bogata pjena, nježno prema rukama. Posuđe sjajno, ruke zahvalne.",
+    "en": "Rich foam, gentle on hands. Sparkling dishes, grateful hands.",
+    "ru": "Густая пена, бережно к рукам. Блестящая посуда, благодарные руки."
+   },
+   "desc": {
+    "me": "Prirodno sredstvo za ručno pranje posuđa. Lako uklanja masnoću, ispira se bez ostataka i ne isušuje kožu ruku — idealno i za flašice i posuđe za bebe.",
+    "en": "A natural hand-dishwashing liquid. Cuts grease easily, rinses clean without residue and does not dry out your hands — ideal for baby bottles and baby dishes too.",
+    "ru": "Натуральное средство для ручного мытья посуды. Легко удаляет жир, смывается без остатка и не сушит кожу рук — подходит и для детских бутылочек и посуды."
+   },
+   "use": {
+    "me": "Nanesite nekoliko kapi na mokar sunđer, operite posuđe i dobro isperite vodom.",
+    "en": "Put a few drops on a wet sponge, wash and rinse well with water.",
+    "ru": "Нанесите несколько капель на влажную губку, вымойте посуду и тщательно сполосните водой."
+   },
+   "cost": 1.95,
+   "min": null,
+   "active": true,
+   "order": 5
+  },
+  {
+   "id": "sudovi-05",
+   "img": "assets/img/sudovi05-v2.webp",
+   "group": "sudovi",
+   "cat": "dish",
+   "size": "500 ml",
+   "price": 2.8,
+   "stock": 6,
+   "name": {
+    "me": "Sredstvo za pranje posuđa",
+    "en": "Dishwashing liquid",
+    "ru": "Средство для мытья посуды"
+   },
+   "short": {
+    "me": "Isti nježni sastav u manjem pakovanju — savršeno za probu ili vikendicu.",
+    "en": "The same gentle formula in a smaller bottle — perfect to try or for the holiday home.",
+    "ru": "Та же мягкая формула в меньшей упаковке — чтобы попробовать или для дачи."
+   },
+   "desc": {
+    "me": "Prirodno sredstvo za ručno pranje posuđa u pakovanju od 500 ml. Lako uklanja masnoću, ispira se bez ostataka i ne isušuje kožu ruku.",
+    "en": "Natural hand-dishwashing liquid in a 500 ml bottle. Cuts grease easily, rinses clean without residue and does not dry out your hands.",
+    "ru": "Натуральное средство для ручного мытья посуды в упаковке 500 мл. Легко удаляет жир, смывается без остатка и не сушит кожу рук."
+   },
+   "use": {
+    "me": "Nanesite nekoliko kapi na mokar sunđer, operite posuđe i dobro isperite vodom.",
+    "en": "Put a few drops on a wet sponge, wash and rinse well with water.",
+    "ru": "Нанесите несколько капель на влажную губку, вымойте посуду и тщательно сполосните водой."
+   },
+   "cost": 1.2,
+   "min": null,
+   "active": true,
+   "order": 6
+  },
+  {
+   "id": "podovi-5l",
+   "img": "assets/img/podovi5l.webp",
+   "group": "podovi",
+   "cat": "floor",
+   "size": "5 l",
+   "price": 23.5,
+   "stock": 24,
+   "scent": true,
+   "name": {
+    "me": "Sredstvo za čišćenje podova",
+    "en": "Floor cleaner",
+    "ru": "Средство для полов"
+   },
+   "short": {
+    "me": "Ekonomično pakovanje od 5 l — za domaćinstva koja troše više, apartmane i ugostiteljske objekte.",
+    "en": "Economy 5 l pack — for busy households, rental apartments and hospitality.",
+    "ru": "Экономичная упаковка 5 л — для больших семей, апартаментов и заведений."
+   },
+   "desc": {
+    "me": "Koncentrovano prirodno sredstvo za sve vrste podova sa mirisom lavande. Čisti bez ostavljanja ljepljivog sloja i bezbjedno je za površine po kojima puze bebe i šetaju kućni ljubimci. Kanister od 5 l sa ručkom.",
+    "en": "A concentrated natural cleaner for all floor types, with a lavender scent. Cleans without a sticky film and is safe for surfaces where babies crawl and pets walk. 5 l canister with handle.",
+    "ru": "Концентрированное натуральное средство для всех типов полов с ароматом лаванды. Не оставляет липкого слоя и безопасно для поверхностей, по которым ползают малыши и ходят питомцы. Канистра 5 л с ручкой."
+   },
+   "use": {
+    "me": "Razblažite 1 čep (oko 30 ml) u 5 l mlake vode i perite pod kao i obično.",
+    "en": "Dilute 1 cap (about 30 ml) in 5 l of lukewarm water and mop as usual.",
+    "ru": "Разведите 1 колпачок (около 30 мл) в 5 л тёплой воды и мойте пол как обычно."
+   },
+   "big": true,
+   "cost": 10.4,
+   "min": null,
+   "active": true,
+   "order": 7
+  },
+  {
+   "id": "staklo-5l",
+   "img": "assets/img/staklo5l.webp",
+   "group": "staklo",
+   "cat": "glass",
+   "size": "5 l",
+   "price": 22.2,
+   "stock": 22,
+   "scent": true,
+   "name": {
+    "me": "Sredstvo za pranje stakla",
+    "en": "Glass cleaner",
+    "ru": "Средство для стекла"
+   },
+   "short": {
+    "me": "Ekonomično pakovanje od 5 l — za domaćinstva koja troše više, apartmane i ugostiteljske objekte.",
+    "en": "Economy 5 l pack — for busy households, rental apartments and hospitality.",
+    "ru": "Экономичная упаковка 5 л — для больших семей, апартаментов и заведений."
+   },
+   "desc": {
+    "me": "Prirodno sredstvo za staklene površine sa mirisom lavande. Ostavlja prozore, ogledala, staklene stolove i vitrine kristalno čistim, bez tragova i bez jakog mirisa alkohola. Kanister od 5 l sa ručkom.",
+    "en": "A natural lavender glass cleaner. Leaves windows, mirrors, glass tables and cabinets crystal clear, streak-free and without a strong alcohol smell. 5 l canister with handle.",
+    "ru": "Натуральное средство для стекла с ароматом лаванды. Окна, зеркала, стеклянные столы и витрины — кристально чистые, без разводов и резкого запаха спирта. Канистра 5 л с ручкой."
+   },
+   "use": {
+    "me": "Poprskajte staklo i obrišite suvom krpom od mikrofibera.",
+    "en": "Spray onto glass and wipe with a dry microfibre cloth.",
+    "ru": "Распылите на стекло и протрите сухой салфеткой из микрофибры."
+   },
+   "big": true,
+   "cost": 9.8,
+   "min": null,
+   "active": true,
+   "order": 8
+  },
+  {
+   "id": "kupatilo-5l",
+   "img": "assets/img/kupatilo5l.webp",
+   "group": "kupatilo",
+   "cat": "bath",
+   "size": "5 l",
+   "price": 23.7,
+   "stock": 26,
+   "scent": true,
+   "name": {
+    "me": "Sredstvo za čišćenje kupatila",
+    "en": "Bathroom cleaner",
+    "ru": "Средство для ванной"
+   },
+   "short": {
+    "me": "Ekonomično pakovanje od 5 l — za domaćinstva koja troše više, apartmane i ugostiteljske objekte.",
+    "en": "Economy 5 l pack — for busy households, rental apartments and hospitality.",
+    "ru": "Экономичная упаковка 5 л — для больших семей, апартаментов и заведений."
+   },
+   "desc": {
+    "me": "Prirodno sredstvo za čišćenje sanitarija sa nježnim mirisom lavande. Uklanja kamenac i svakodnevne naslage sa lavaboa, kade, tuš kabine, slavina i pločica, bez hlora i izbjeljivača. Kanister od 5 l sa ručkom.",
+    "en": "A natural sanitary cleaner with a soft lavender scent. Removes limescale and everyday build-up from basins, tubs, showers, taps and tiles — without chlorine or bleach. 5 l canister with handle.",
+    "ru": "Натуральное средство для сантехники с нежным ароматом лаванды. Удаляет известковый налёт и бытовые загрязнения с раковин, ванн, душевых, смесителей и плитки — без хлора и отбеливателей. Канистра 5 л с ручкой."
+   },
+   "use": {
+    "me": "Nanesite na površinu, ostavite 1–2 minuta, prebrišite i isperite vodom.",
+    "en": "Apply, leave for 1–2 minutes, wipe and rinse with water.",
+    "ru": "Нанесите, оставьте на 1–2 минуты, протрите и смойте водой."
+   },
+   "big": true,
+   "cost": 10.5,
+   "min": null,
+   "active": true,
+   "order": 9
+  },
+  {
+   "id": "sudovi-5l",
+   "img": "assets/img/sudovi5l.webp",
+   "group": "sudovi",
+   "cat": "dish",
+   "size": "5 l",
+   "price": 19.3,
+   "stock": 30,
+   "name": {
+    "me": "Sredstvo za pranje posuđa",
+    "en": "Dishwashing liquid",
+    "ru": "Средство для мытья посуды"
+   },
+   "short": {
+    "me": "Ekonomično pakovanje od 5 l — za domaćinstva koja troše više, apartmane i ugostiteljske objekte.",
+    "en": "Economy 5 l pack — for busy households, rental apartments and hospitality.",
+    "ru": "Экономичная упаковка 5 л — для больших семей, апартаментов и заведений."
+   },
+   "desc": {
+    "me": "Prirodno sredstvo za ručno pranje posuđa. Lako uklanja masnoću, ispira se bez ostataka i ne isušuje kožu ruku — idealno i za flašice i posuđe za bebe. Kanister od 5 l sa ručkom.",
+    "en": "A natural hand-dishwashing liquid. Cuts grease easily, rinses clean without residue and does not dry out your hands — ideal for baby bottles and baby dishes too. 5 l canister with handle.",
+    "ru": "Натуральное средство для ручного мытья посуды. Легко удаляет жир, смывается без остатка и не сушит кожу рук — подходит и для детских бутылочек и посуды. Канистра 5 л с ручкой."
+   },
+   "use": {
+    "me": "Nanesite nekoliko kapi na mokar sunđer, operite posuđe i dobro isperite vodom.",
+    "en": "Put a few drops on a wet sponge, wash and rinse well with water.",
+    "ru": "Нанесите несколько капель на влажную губку, вымойте посуду и тщательно сполосните водой."
+   },
+   "big": true,
+   "cost": 8.6,
+   "min": null,
+   "active": true,
+   "order": 10
+  },
+  {
+   "cat": "nero",
+   "brand": "nero",
+   "group": "nerosept",
+   "name": {
+    "me": "Nero Sept",
+    "en": "Nero Sept",
+    "ru": "Nero Sept"
+   },
+   "short": {
+    "me": "Biološki preparat za septičke jame — razgrađuje otpad, smanjuje mulj i uklanja neprijatne mirise.",
+    "en": "Biological treatment for septic tanks — breaks down waste, reduces sludge and removes odours.",
+    "ru": "Биопрепарат для септиков — разлагает отходы, уменьшает количество ила и устраняет запахи."
+   },
+   "desc": {
+    "me": "Nero Sept je biološki preparat za tretman otpadnih voda iz septičkih jama i mješovitih otpadnih sistema. Aktivira prirodno razlaganje otpada: smanjuje količinu mulja, razgrađuje čvrste taloge, eliminiše amonijak i neprijatne mirise, poboljšava protok vode i olakšava pražnjenje. Održava biološku ravnotežu u jami i sprečava zapušenja i curenje. Bezbjedan je za ljude, životinje i životnu sredinu.",
+    "en": "Nero Sept is a biological treatment for wastewater from septic tanks and mixed waste systems. It activates the natural breakdown of waste: reduces sludge, dissolves solid deposits, eliminates ammonia and unpleasant odours, improves water flow and makes emptying easier. It keeps the biological balance in the tank and prevents clogging and leaks. Safe for people, animals and the environment.",
+    "ru": "Nero Sept — биологический препарат для очистки сточных вод септиков и смешанных систем. Он запускает естественное разложение отходов: уменьшает количество ила, растворяет твёрдые отложения, устраняет аммиак и неприятные запахи, улучшает проток воды и облегчает откачку. Поддерживает биологический баланс в септике, предотвращает засоры и протечки. Безопасен для людей, животных и окружающей среды."
+   },
+   "use": {
+    "me": "Za septičke jame zapremine 8–10 m³. Zapuštena jama (početni tretman): sipajte 1000 ml, a naredna dva dana po 250 ml. Redovno održavanje: 250 ml na svakih 7–10 dana. Dobro promućkajte, sipajte u WC šolju i više puta pustite vodu iz kotlića. Lagune (stočarstvo, industrija): 1 l na 8–10 m³ vode. Čuvati na hladnom i tamnom mjestu, van domašaja djece. Rok upotrebe: 2 godine.",
+    "en": "For septic tanks of 8–10 m³. Neglected tank (initial treatment): pour in 1000 ml, then 250 ml on each of the next two days. Regular maintenance: 250 ml every 7–10 days. Shake well, pour into the toilet bowl and flush several times. Lagoons (livestock, industry): 1 l per 8–10 m³ of water. Store in a cool, dark place, out of reach of children. Shelf life: 2 years.",
+    "ru": "Для септиков объёмом 8–10 м³. Запущенный септик (первичная обработка): влейте 1000 мл, затем по 250 мл в следующие два дня. Регулярный уход: 250 мл каждые 7–10 дней. Хорошо взболтайте, вылейте в унитаз и несколько раз спустите воду. Лагуны (животноводство, промышленность): 1 л на 8–10 м³ воды. Хранить в прохладном тёмном месте, недоступном для детей. Срок годности: 2 года."
+   },
+   "comp": {
+    "me": "Sadrži aerobne i anaerobne saprofitne bakterije koje razlažu proteine, celulozu, masti i ulja. Mikroorganizmi u preparatu proizvode enzime — proteaze, celulaze i lipaze — koji efikasno razgrađuju organski otpad iz septičkih jama i kanalizacionih sistema. Proizvođač: Agrounik d.o.o., Šimanovci.",
+    "en": "Contains aerobic and anaerobic saprophytic bacteria that break down proteins, cellulose, fats and oils. The microorganisms produce enzymes — proteases, cellulases and lipases — that efficiently decompose organic waste from septic tanks and sewage systems. Manufacturer: Agrounik d.o.o., Šimanovci.",
+    "ru": "Содержит аэробные и анаэробные сапрофитные бактерии, которые расщепляют белки, целлюлозу, жиры и масла. Микроорганизмы вырабатывают ферменты — протеазы, целлюлазы и липазы, — эффективно разлагающие органические отходы септиков и канализации. Производитель: Agrounik d.o.o., Шимановци."
+   },
+   "id": "nerosept-1l",
+   "img": "assets/img/nerosept1l.webp",
+   "size": "1 l",
+   "price": 18.79,
+   "old": 22.75,
+   "stock": 36,
+   "cost": 11.6,
+   "min": null,
+   "active": true,
+   "order": 11
+  },
+  {
+   "cat": "nero",
+   "brand": "nero",
+   "group": "nerosept",
+   "name": {
+    "me": "Nero Sept",
+    "en": "Nero Sept",
+    "ru": "Nero Sept"
+   },
+   "short": {
+    "me": "Biološki preparat za septičke jame — razgrađuje otpad, smanjuje mulj i uklanja neprijatne mirise.",
+    "en": "Biological treatment for septic tanks — breaks down waste, reduces sludge and removes odours.",
+    "ru": "Биопрепарат для септиков — разлагает отходы, уменьшает количество ила и устраняет запахи."
+   },
+   "desc": {
+    "me": "Nero Sept je biološki preparat za tretman otpadnih voda iz septičkih jama i mješovitih otpadnih sistema. Aktivira prirodno razlaganje otpada: smanjuje količinu mulja, razgrađuje čvrste taloge, eliminiše amonijak i neprijatne mirise, poboljšava protok vode i olakšava pražnjenje. Održava biološku ravnotežu u jami i sprečava zapušenja i curenje. Bezbjedan je za ljude, životinje i životnu sredinu.",
+    "en": "Nero Sept is a biological treatment for wastewater from septic tanks and mixed waste systems. It activates the natural breakdown of waste: reduces sludge, dissolves solid deposits, eliminates ammonia and unpleasant odours, improves water flow and makes emptying easier. It keeps the biological balance in the tank and prevents clogging and leaks. Safe for people, animals and the environment.",
+    "ru": "Nero Sept — биологический препарат для очистки сточных вод септиков и смешанных систем. Он запускает естественное разложение отходов: уменьшает количество ила, растворяет твёрдые отложения, устраняет аммиак и неприятные запахи, улучшает проток воды и облегчает откачку. Поддерживает биологический баланс в септике, предотвращает засоры и протечки. Безопасен для людей, животных и окружающей среды."
+   },
+   "use": {
+    "me": "Za septičke jame zapremine 8–10 m³. Zapuštena jama (početni tretman): sipajte 1000 ml, a naredna dva dana po 250 ml. Redovno održavanje: 250 ml na svakih 7–10 dana. Dobro promućkajte, sipajte u WC šolju i više puta pustite vodu iz kotlića. Lagune (stočarstvo, industrija): 1 l na 8–10 m³ vode. Čuvati na hladnom i tamnom mjestu, van domašaja djece. Rok upotrebe: 2 godine.",
+    "en": "For septic tanks of 8–10 m³. Neglected tank (initial treatment): pour in 1000 ml, then 250 ml on each of the next two days. Regular maintenance: 250 ml every 7–10 days. Shake well, pour into the toilet bowl and flush several times. Lagoons (livestock, industry): 1 l per 8–10 m³ of water. Store in a cool, dark place, out of reach of children. Shelf life: 2 years.",
+    "ru": "Для септиков объёмом 8–10 м³. Запущенный септик (первичная обработка): влейте 1000 мл, затем по 250 мл в следующие два дня. Регулярный уход: 250 мл каждые 7–10 дней. Хорошо взболтайте, вылейте в унитаз и несколько раз спустите воду. Лагуны (животноводство, промышленность): 1 л на 8–10 м³ воды. Хранить в прохладном тёмном месте, недоступном для детей. Срок годности: 2 года."
+   },
+   "comp": {
+    "me": "Sadrži aerobne i anaerobne saprofitne bakterije koje razlažu proteine, celulozu, masti i ulja. Mikroorganizmi u preparatu proizvode enzime — proteaze, celulaze i lipaze — koji efikasno razgrađuju organski otpad iz septičkih jama i kanalizacionih sistema. Proizvođač: Agrounik d.o.o., Šimanovci.",
+    "en": "Contains aerobic and anaerobic saprophytic bacteria that break down proteins, cellulose, fats and oils. The microorganisms produce enzymes — proteases, cellulases and lipases — that efficiently decompose organic waste from septic tanks and sewage systems. Manufacturer: Agrounik d.o.o., Šimanovci.",
+    "ru": "Содержит аэробные и анаэробные сапрофитные бактерии, которые расщепляют белки, целлюлозу, жиры и масла. Микроорганизмы вырабатывают ферменты — протеазы, целлюлазы и липазы, — эффективно разлагающие органические отходы септиков и канализации. Производитель: Agrounik d.o.o., Шимановци."
+   },
+   "id": "nerosept-5l",
+   "img": "assets/img/nerosept5l.webp",
+   "size": "5 l",
+   "price": 82.23,
+   "old": 96.75,
+   "stock": 12,
+   "big": true,
+   "cost": 51.5,
+   "min": null,
+   "active": true,
+   "order": 12
+  },
+  {
+   "cat": "nero",
+   "brand": "nero",
+   "group": "nerolipo",
+   "name": {
+    "me": "Nero Sept Lipo",
+    "en": "Nero Sept Lipo",
+    "ru": "Nero Sept Lipo"
+   },
+   "short": {
+    "me": "Specijalizovani dodatak za otpadne vode sa mastima i uljima — za kuhinje, restorane i ugostiteljske objekte.",
+    "en": "A specialised additive for wastewater with fats and oils — for kitchens, restaurants and hospitality.",
+    "ru": "Специальная добавка для сточных вод с жирами и маслами — для кухонь, ресторанов и заведений."
+   },
+   "desc": {
+    "me": "Nero Sept Lipo je biološki preparat obogaćen enzimima za razgradnju masti, ulja i ostataka hrane u mješovitim otpadnim vodama. Namijenjen je sistemima u kojima se kuhinjski, restoranski i fekalni otpad sliva u zajedničku septičku jamu ili taložnik. Razlaže organske naslage, sprečava stvaranje masnih čepova, uklanja neprijatne mirise i štiti sistem od zapušenja. Koristi se kao dodatak osnovnom preparatu Nero Sept.",
+    "en": "Nero Sept Lipo is a biological treatment enriched with enzymes that break down fats, oils and food residue in mixed wastewater. It is made for systems where kitchen, restaurant and sewage waste share one septic tank or grease trap. It dissolves organic build-up, prevents grease plugs, removes odours and protects the system from clogging. Used as an add-on to the base product Nero Sept.",
+    "ru": "Nero Sept Lipo — биопрепарат, обогащённый ферментами для расщепления жиров, масел и остатков пищи в смешанных сточных водах. Предназначен для систем, где кухонные, ресторанные и фекальные стоки попадают в общий септик или отстойник. Разлагает органические отложения, предотвращает жировые пробки, устраняет запахи и защищает систему от засоров. Применяется как дополнение к основному препарату Nero Sept."
+   },
+   "use": {
+    "me": "Početni tretman: 1000 ml na 10 m³ zapremine jame — rastvorite u mlakoj vodi i sipajte direktno u sistem. Redovno održavanje: 250 ml jednom nedjeljno; u restoranima i objektima sa većim opterećenjem do dva puta nedjeljno. Ne koristiti sa jakim hemikalijama (soda, varikina, jaka sredstva za odmašćivanje) neposredno prije ili poslije tretmana. Čuvati na suvom, hladnom i tamnom mjestu, van domašaja djece. Rok upotrebe: 2 godine.",
+    "en": "Initial treatment: 1000 ml per 10 m³ of tank volume — dissolve in lukewarm water and pour directly into the system. Regular maintenance: 250 ml once a week; in restaurants and high-load sites up to twice a week. Do not use with strong chemicals (caustic soda, bleach, heavy degreasers) right before or after treatment. Store in a dry, cool, dark place, out of reach of children. Shelf life: 2 years.",
+    "ru": "Первичная обработка: 1000 мл на 10 м³ объёма септика — растворите в тёплой воде и влейте прямо в систему. Регулярный уход: 250 мл раз в неделю; в ресторанах и объектах с высокой нагрузкой — до двух раз в неделю. Не применять вместе с сильной химией (каустическая сода, хлорка, сильные обезжириватели) непосредственно до или после обработки. Хранить в сухом, прохладном, тёмном месте, недоступном для детей. Срок годности: 2 года."
+   },
+   "comp": {
+    "me": "Kombinacija bakterija i enzima — lipaze, proteaze i amilaze — koji razlažu masti, ulja i organske naslage i povećavaju efikasnost osnovnog tretmana otpadnih voda. Uz Nero Sept Lipo proizvođač preporučuje SOFIA prirodna sredstva za posuđe, kuhinju, kupatilo i podove. Proizvođač: Agrounik d.o.o., Šimanovci.",
+    "en": "A combination of bacteria and enzymes — lipases, proteases and amylases — that break down fats, oils and organic build-up and boost the base wastewater treatment. Alongside Nero Sept Lipo the manufacturer recommends SOFIA natural cleaners for dishes, kitchen, bathroom and floors. Manufacturer: Agrounik d.o.o., Šimanovci.",
+    "ru": "Комбинация бактерий и ферментов — липаз, протеаз и амилаз, — которые расщепляют жиры, масла и органические отложения и повышают эффективность основной обработки стоков. Вместе с Nero Sept Lipo производитель рекомендует натуральные средства SOFIA для посуды, кухни, ванной и полов. Производитель: Agrounik d.o.o., Шимановци."
+   },
+   "id": "nerolipo-1l",
+   "img": "assets/img/nerolipo1l.webp",
+   "size": "1 l",
+   "price": 20,
+   "old": 24,
+   "stock": 28,
+   "cost": 12.4,
+   "min": null,
+   "active": true,
+   "order": 13
+  },
+  {
+   "cat": "nero",
+   "brand": "nero",
+   "group": "nerolipo",
+   "name": {
+    "me": "Nero Sept Lipo",
+    "en": "Nero Sept Lipo",
+    "ru": "Nero Sept Lipo"
+   },
+   "short": {
+    "me": "Specijalizovani dodatak za otpadne vode sa mastima i uljima — za kuhinje, restorane i ugostiteljske objekte.",
+    "en": "A specialised additive for wastewater with fats and oils — for kitchens, restaurants and hospitality.",
+    "ru": "Специальная добавка для сточных вод с жирами и маслами — для кухонь, ресторанов и заведений."
+   },
+   "desc": {
+    "me": "Nero Sept Lipo je biološki preparat obogaćen enzimima za razgradnju masti, ulja i ostataka hrane u mješovitim otpadnim vodama. Namijenjen je sistemima u kojima se kuhinjski, restoranski i fekalni otpad sliva u zajedničku septičku jamu ili taložnik. Razlaže organske naslage, sprečava stvaranje masnih čepova, uklanja neprijatne mirise i štiti sistem od zapušenja. Koristi se kao dodatak osnovnom preparatu Nero Sept.",
+    "en": "Nero Sept Lipo is a biological treatment enriched with enzymes that break down fats, oils and food residue in mixed wastewater. It is made for systems where kitchen, restaurant and sewage waste share one septic tank or grease trap. It dissolves organic build-up, prevents grease plugs, removes odours and protects the system from clogging. Used as an add-on to the base product Nero Sept.",
+    "ru": "Nero Sept Lipo — биопрепарат, обогащённый ферментами для расщепления жиров, масел и остатков пищи в смешанных сточных водах. Предназначен для систем, где кухонные, ресторанные и фекальные стоки попадают в общий септик или отстойник. Разлагает органические отложения, предотвращает жировые пробки, устраняет запахи и защищает систему от засоров. Применяется как дополнение к основному препарату Nero Sept."
+   },
+   "use": {
+    "me": "Početni tretman: 1000 ml na 10 m³ zapremine jame — rastvorite u mlakoj vodi i sipajte direktno u sistem. Redovno održavanje: 250 ml jednom nedjeljno; u restoranima i objektima sa većim opterećenjem do dva puta nedjeljno. Ne koristiti sa jakim hemikalijama (soda, varikina, jaka sredstva za odmašćivanje) neposredno prije ili poslije tretmana. Čuvati na suvom, hladnom i tamnom mjestu, van domašaja djece. Rok upotrebe: 2 godine.",
+    "en": "Initial treatment: 1000 ml per 10 m³ of tank volume — dissolve in lukewarm water and pour directly into the system. Regular maintenance: 250 ml once a week; in restaurants and high-load sites up to twice a week. Do not use with strong chemicals (caustic soda, bleach, heavy degreasers) right before or after treatment. Store in a dry, cool, dark place, out of reach of children. Shelf life: 2 years.",
+    "ru": "Первичная обработка: 1000 мл на 10 м³ объёма септика — растворите в тёплой воде и влейте прямо в систему. Регулярный уход: 250 мл раз в неделю; в ресторанах и объектах с высокой нагрузкой — до двух раз в неделю. Не применять вместе с сильной химией (каустическая сода, хлорка, сильные обезжириватели) непосредственно до или после обработки. Хранить в сухом, прохладном, тёмном месте, недоступном для детей. Срок годности: 2 года."
+   },
+   "comp": {
+    "me": "Kombinacija bakterija i enzima — lipaze, proteaze i amilaze — koji razlažu masti, ulja i organske naslage i povećavaju efikasnost osnovnog tretmana otpadnih voda. Uz Nero Sept Lipo proizvođač preporučuje SOFIA prirodna sredstva za posuđe, kuhinju, kupatilo i podove. Proizvođač: Agrounik d.o.o., Šimanovci.",
+    "en": "A combination of bacteria and enzymes — lipases, proteases and amylases — that break down fats, oils and organic build-up and boost the base wastewater treatment. Alongside Nero Sept Lipo the manufacturer recommends SOFIA natural cleaners for dishes, kitchen, bathroom and floors. Manufacturer: Agrounik d.o.o., Šimanovci.",
+    "ru": "Комбинация бактерий и ферментов — липаз, протеаз и амилаз, — которые расщепляют жиры, масла и органические отложения и повышают эффективность основной обработки стоков. Вместе с Nero Sept Lipo производитель рекомендует натуральные средства SOFIA для посуды, кухни, ванной и полов. Производитель: Agrounik d.o.o., Шимановци."
+   },
+   "id": "nerolipo-5l",
+   "img": "assets/img/nerolipo5l.webp",
+   "size": "5 l",
+   "price": 79.79,
+   "old": 93.79,
+   "stock": 9,
+   "big": true,
+   "cost": 50.2,
+   "min": null,
+   "active": true,
+   "order": 14
+  }
+ ],
+ "settings": {
+  "paused": false,
+  "lowStock": 20,
+  "siteLowFrom": 10,
+  "shippingPrice": 4,
+  "freeShippingFrom": 50,
+  "courierCost": 2.5,
+  "vat": 21,
+  "phone": "+382 67 000 000",
+  "email": "info@sofia.me",
+  "instagram": "https://www.instagram.com/sofiabiologika/",
+  "facebook": "https://www.facebook.com/sofiabiologika",
+  "tiktok": "https://www.tiktok.com/@sofiaeco",
+  "company": {
+   "name": "DOO „Family Tour“",
+   "city": "Bar",
+   "address": "85000 Bar, Crna Gora",
+   "person": "Antoneta Pepđonović",
+   "pib": "",
+   "pdv": "",
+   "crps": "",
+   "bank": "",
+   "courier": ""
+  },
+  "bar": {
+   "me": [
+    "Besplatna dostava širom Crne Gore za porudžbine preko {free}",
+    "Više od 98% sastojaka prirodnog porijekla",
+    "Zvanični distributer SOFIA proizvoda za Crnu Goru"
+   ],
+   "en": [
+    "Free delivery across Montenegro on orders over {free}",
+    "Over 98% ingredients of natural origin",
+    "Official SOFIA distributor for Montenegro"
+   ],
+   "ru": [
+    "Бесплатная доставка по Черногории при заказе от {free}",
+    "Более 98% ингредиентов природного происхождения",
+    "Официальный дистрибьютор SOFIA в Черногории"
+   ]
+  },
+  "hours": {
+   "me": "Pon–Pet 08–17h · Sub 09–13h",
+   "en": "Mon–Fri 8am–5pm · Sat 9am–1pm",
+   "ru": "Пн–Пт 08–17 · Сб 09–13"
+  },
+  "pauseMsg": {
+   "me": "Online prodaja je trenutno pauzirana — porudžbine primamo uskoro. Hvala na strpljenju!",
+   "en": "Online sales are paused for now — we will be taking orders again soon. Thank you!",
+   "ru": "Онлайн-продажи временно приостановлены — скоро снова принимаем заказы. Спасибо!"
+  }
+ }
+}

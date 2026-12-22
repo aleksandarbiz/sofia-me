@@ -1,0 +1,8 @@
+# podešavanja servera (lozinka baze) — nikad u Git
+api/config.php
+# fotografije koje klijent doda kroz aplikaciju žive samo na serveru
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep
+.DS_Store
+*.log

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="sr-ME">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SOFIA · Upravljanje</title>
+<meta name="theme-color" content="#163A29">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="booting">
+
+<!-- splash -->
+<div id="splash"><svg id="splashLogo" class="js-logo"></svg><div class="splash-bar"><i></i></div><p>Upravljanje prodavnicom</p></div>
+
+<!-- login -->
+<section id="login" hidden>
+  <div class="lg-side">
+    <svg class="js-logo lg-logo"></svg>
+    <h1>Dobro došli nazad.</h1>
+    <p>Porudžbine, upiti, zalihe i zarada SOFIA prodavnice — na jednom mjestu.</p>
+    <ul class="lg-feat"><li>Porudžbine sa sajta stižu odmah</li><li>Stanje robe se samo umanjuje</li><li>Cijene i proizvodi se mijenjaju jednim klikom</li></ul>
+    <div class="lg-bottles"><img src="../assets/img/kuhinja-v2.webp" alt=""><img src="../assets/img/podovi-v2.webp" alt=""><img src="../assets/img/sudovi1l-v2.webp" alt=""></div>
+  </div>
+  <form class="lg-form" id="loginForm">
+    <span class="lg-badge">DOO „Family Tour“ · Bar</span>
+    <h2>Prijava</h2>
+    <label class="in"><span>Email</span><input name="email" type="email" autocomplete="username" required></label>
+    <label class="in"><span>Lozinka</span><input name="pass" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary block" type="submit">Prijavi se</button>
+    <p class="muted small" id="loginNote">Demo pristup je već upisan — samo kliknite „Prijavi se“.</p>
+  </form>
+</section>
+
+<!-- app shell -->
+<div id="shell" hidden>
+  <aside class="side" id="side">
+    <a class="side-brand" href="#pregled"><svg class="js-logo"></svg><span>ADMIN</span></a>
+    <nav class="side-nav" id="sideNav"></nav>
+    <div class="side-foot">
+      <a class="side-site" href="../" id="siteLink" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Otvori sajt</a>
+      <div class="side-user"><i>FT</i><span><b>Family Tour</b><small>Vlasnik</small></span><button id="logout" title="Odjava"><svg viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/></svg></button></div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div class="top-l"><h1 id="pageTitle">Pregled</h1><p id="pageSub" class="muted"></p></div>
+      <div class="top-r">
+        <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="gSearch" placeholder="Pretraži porudžbine, kupce, proizvode…"></label>
+        <span class="live" id="liveDot" title="Povezano sa sajtom"><i></i>Uživo</span>
+        <button class="icon-btn" id="bell"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16ZM10 20a2 2 0 0 0 4 0"/></svg><b id="bellCount" hidden>0</b></button>
+      </div>
+    </header>
+    <main id="view"></main>
+  </div>
+  <nav class="tabbar" id="tabbar"></nav>
+</div>
+
+<div id="overlay"></div>
+<div id="toasts"></div>
+
+<script>window.SOFIA_ENV = { api: '../api/', site: '../' };</script>
+<script src="../assets/js/logo.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

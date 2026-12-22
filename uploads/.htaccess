@@ -1,0 +1,8 @@
+# fotografije proizvoda koje se dodaju iz aplikacije — ovdje se nikad ne izvršava kod
+Options -Indexes -ExecCGI
+<FilesMatch "\.(php\d?|phtml|phar|pl|py|cgi|sh|html?|js|svg)$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+Header set X-Content-Type-Options "nosniff"
+</IfModule>
