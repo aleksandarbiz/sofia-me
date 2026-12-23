@@ -128,6 +128,8 @@ function api_sync(): void {
             if ($oldImg !== '' && $oldImg !== ($d['img'] ?? '')) $dropped[] = $oldImg;
             foreach (['price', 'old', 'cost'] as $k) $d[$k] = round(max(0, (float)($d[$k] ?? 0)), 2);
             $d['min'] = (isset($d['min']) && $d['min'] !== '' && $d['min'] !== null) ? max(0, (int)$d['min']) : null;
+            if (($d['cat'] ?? '') === 'set') { $d['items'] = clean_items($d['items'] ?? [], $id); $d['stockMode'] = ($d['stockMode'] ?? '') === 'own' ? 'own' : 'items'; $d['feat'] = !empty($d['feat']); }
+            else unset($d['items'], $d['stockMode'], $d['feat']);
             $active = !isset($d['active']) || $d['active'] !== false ? 1 : 0; $sort = (int)($d['order'] ?? 0);
             unset($d['id'], $d['stock'], $d['active'], $d['order']);          // ove vrijednosti žive u kolonama
             if ($old === false) q('INSERT INTO sf_products (id, sort, active, stock, data, updated_at) VALUES (?, ?, ?, 0, ?, UTC_TIMESTAMP())', [$id, $sort, $active, je($d)]);

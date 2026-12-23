@@ -1116,3 +1116,22 @@ body.paused #placeOrder{opacity:.5}
 .btn.busy{opacity:.6;pointer-events:none;cursor:progress}
 
 [hidden]{display:none!important}
+
+/* ---------- setovi: sastav na stranici proizvoda, ostali setovi na početnoj ---------- */
+.set-box{margin-top:26px;padding:18px 18px 16px;border-radius:22px;background:var(--blush-2);box-shadow:inset 0 0 0 1px rgba(35,83,59,.08)}
+.set-box-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 10px}
+.set-box-h b{font-family:var(--serif);font-size:22px;color:var(--green-deep);font-weight:600}
+.set-box-h span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.set-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.set-list li>a,.set-list .sl-row{display:grid;grid-template-columns:46px auto 1fr auto;gap:10px;align-items:center;padding:8px 12px 8px 8px;border-radius:16px;background:var(--cream);color:inherit;text-decoration:none;transition:transform .35s var(--ease,ease),box-shadow .35s}
+.set-list li>a:hover{transform:translateX(4px);box-shadow:0 10px 22px -16px rgba(22,58,41,.55)}
+.set-list img{width:46px;height:54px;object-fit:contain}
+.set-list i{font-style:normal;font-weight:800;font-size:13px;color:var(--green);min-width:22px}
+.set-list span b{display:block;font-size:14px;line-height:1.25;color:var(--green-deep)}
+.set-list span small{display:block;font-size:12px;color:var(--muted)}
+.set-list em{font-style:normal;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+.set-math{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 2px 0;padding-top:12px;border-top:1px dashed rgba(35,83,59,.2);font-size:13.5px;color:var(--muted)}
+.set-math s{margin-left:4px}
+.set-math b{padding:7px 14px;border-radius:999px;background:var(--green);color:var(--cream);font-size:13px;font-weight:700;white-space:nowrap}
+.more-sets{margin-top:clamp(28px,4vw,48px)}
+.more-sets .kicker{margin-bottom:16px}

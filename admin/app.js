@@ -155,9 +155,11 @@ function seedDemo() {
   inq.forEach(([name, type, msg, ago, status]) => db.inquiries.push({ id: uid('INQ'), date: new Date(now - ago * DAY).toISOString(), name, phone: '06' + pick(['7', '8', '9']) + ' ' + Math.floor(100 + R() * 899) + ' ' + Math.floor(100 + R() * 899), email: name.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '') + '@gmail.com', type, msg, status, source: 'demo' }));
   db.withdrawals.push({ id: uid('WD'), date: new Date(now - 3 * DAY).toISOString(), order: db.orders.filter(o => o.status === 'done').slice(-12)[0].no, name: 'Tamara Šćepanović', email: 'tamara.s@gmail.com', address: 'Njegoševa 14, Podgorica', items: 'Sredstvo za pranje stakla 750 ml — 1 kom (neotvoreno)', account: '510-0000000123456-78', received: '', status: 'new', source: 'demo' });
   // prijem robe
-  const sold = {}; db.orders.filter(o => o.status !== 'cancel').forEach(o => o.items.forEach(i => sold[i.id] = (sold[i.id] || 0) + i.q));
-  db.b2b.filter(x => ['inv', 'paid', 'done'].includes(x.status)).forEach(x => { x.stockOut = true; x.invDate = x.date; x.items.forEach(i => sold[i.id] = (sold[i.id] || 0) + i.q); });
-  P.forEach(p => {
+  // prodati setovi se računaju kao prodati proizvodi iz seta (set se pakuje iz zaliha)
+  const sold = {}, addSold = i => { const sp = P.find(x => x.id === i.id); ((sp && sp.cat === 'set' && sp.stockMode !== 'own' && (sp.items || []).length) ? sp.items : [{ id: i.id, q: 1 }]).forEach(c => sold[c.id] = (sold[c.id] || 0) + i.q * c.q); };
+  db.orders.filter(o => o.status !== 'cancel').forEach(o => o.items.forEach(addSold));
+  db.b2b.filter(x => ['inv', 'paid', 'done'].includes(x.status)).forEach(x => { x.stockOut = true; x.invDate = x.date; x.items.forEach(addSold); });
+  P.filter(p => !(p.cat === 'set' && p.stockMode !== 'own' && (p.items || []).length)).forEach(p => {
     const total = (sold[p.id] || 0) + p.stock + (p.id === 'staklo' ? 3 : 0); const first = Math.round(total * .55 / 10) * 10;
     db.moves.push({ id: uid('MV'), date: new Date(now - 120 * DAY).toISOString(), pid: p.id, qty: first, type: 'prijem', cost: p.cost, note: 'Početna zaliha — Biounik d.o.o.', ref: 'UL-2026-07' });
     db.moves.push({ id: uid('MV'), date: new Date(now - 45 * DAY).toISOString(), pid: p.id, qty: total - first, type: 'prijem', cost: p.cost, note: 'Dopuna — Biounik d.o.o.', ref: 'UL-2026-19' });
@@ -329,11 +331,11 @@ function ingest(silent) {
   const im = db.imported; let changed = false; fresh = [];
   store.get('sofia_orders', []).forEach(o => {
     if (im.orders.includes(o.no)) return; im.orders.push(o.no); changed = true;
-    const its = (o.items || []).map(i => { const p = prod(i.id); return { id: i.id, q: i.q, price: i.price, name: i.name || (p ? p.name.me : i.id), size: i.size || (p ? p.size : '') }; });
+    const its = (o.items || []).map(i => { const p = prod(i.id); const it = { id: i.id, q: i.q, price: i.price, name: i.name || (p ? p.name.me : i.id), size: i.size || (p ? p.size : '') }; const ps = i.parts || partsSnap(p); if (ps) it.parts = ps; return it; });
     const sub = o.subtotal ?? its.reduce((a, i) => a + i.price * i.q, 0);
     const ord = { no: o.no, date: o.date, customer: o.customer || {}, items: its, subtotal: +(+sub).toFixed(2), shipping: o.shipping ?? +(o.total - sub).toFixed(2), total: o.total, pay: (o.customer && o.customer.pay) || 'cod', status: 'new', source: 'web', lang: o.lang || 'me', log: [{ t: o.date, s: 'Porudžbina primljena sa sajta' }] };
     db.orders.unshift(ord);
-    its.forEach(i => stockMove(i.id, -i.q, 'prodaja', 'Web porudžbina', ord.no, o.date));
+    its.forEach(i => itemMove(i, -1, 'prodaja', 'Web porudžbina', ord.no, o.date));
     fresh.push({ kind: 'order', title: 'Nova porudžbina ' + ord.no, sub: (ord.customer.name || '') + ' · ' + eur(ord.total) });
   });
   store.get('sofia_inquiries', []).forEach(q => {
@@ -358,8 +360,32 @@ function ingest(silent) {
   }
   return changed;
 }
+/* ---------- setovi ----------
+   Set = proizvod kategorije „set“ sa spiskom proizvoda (items). Ako se pakuje iz zaliha (stockMode 'items'),
+   nema svoje stanje: broj setova koji se mogu složiti računa se iz stanja proizvoda, a prodaja skida te proizvode. */
+const isSetP = p => !!p && p.cat === 'set';
+const isBundle = p => isSetP(p) && p.stockMode !== 'own' && Array.isArray(p.items) && p.items.length > 0;
+const stk = p => !p ? 0 : isBundle(p) ? Math.max(0, Math.min(...p.items.map(i => { const c = prod(i.id); return c ? Math.floor((+c.stock || 0) / i.q) : 0; }))) : (+p.stock || 0);
+const costP = p => !p ? 0 : isBundle(p) ? +p.items.reduce((a, i) => a + (+(prod(i.id) || {}).cost || 0) * i.q, 0).toFixed(2) : (+p.cost || 0);
+const setSumP = p => +((p && p.items) || []).reduce((a, i) => a + (+(prod(i.id) || {}).price || 0) * i.q, 0).toFixed(2);
+const setPcs = p => ((p && p.items) || []).reduce((a, i) => a + i.q, 0);
+const partsSnap = p => isBundle(p) ? p.items.map(i => { const c = prod(i.id) || { name: { me: i.id }, size: '' }; return { id: i.id, q: i.q, name: c.name.me, size: c.size }; }) : null;
+const partsOfItem = i => i.parts || (isBundle(prod(i.id)) ? prod(i.id).items : null);
+const setsWith = id => db.products.filter(p => isSetP(p) && (p.items || []).some(i => i.id === id));
+/* skidanje / vraćanje robe za jednu stavku porudžbine: set se razlaže na proizvode onako kako je prodat */
+function itemMove(i, sign, type, note, ref, date) {
+  const parts = partsOfItem(i);
+  if (parts) parts.forEach(c => stockMove(c.id, sign * i.q * c.q, type, note + ' · set: ' + (i.name || (prod(i.id) || { name: {} }).name.me || i.id), ref, date));
+  else stockMove(i.id, sign * i.q, type, note, ref, date);
+}
+/* fizička potražnja po proizvodu za izabrane artikle {id: kom} — za provjeru stanja kad set i pojedinačni proizvodi dijele zalihu */
+function demandOf(sel) { const d = {}; Object.entries(sel).forEach(([id, n]) => { const p = prod(id); (isBundle(p) ? p.items : [{ id, q: 1 }]).forEach(c => d[c.id] = (d[c.id] || 0) + n * c.q); }); return d; }
+const fitsStock = sel => Object.entries(demandOf(sel)).every(([id, n]) => n <= (+(prod(id) || {}).stock || 0));
+/* precrtana cijena seta = zbir pojedinačnih cijena; osvježava se kad se promijeni sastav ili cijena nekog proizvoda */
+function syncSetPrices() { db.products.forEach(p => { if (!isSetP(p) || !(p.items || []).length) return; const sum = setSumP(p), old = sum > p.price + 0.004 ? sum : 0; if (old !== p.old) p.old = old; }); }
 function stockMove(pid, qty, type, note, ref, date) {
   const p = prod(pid); if (!p) return;
+  if (isBundle(p)) { p.items.forEach(c => stockMove(c.id, qty * c.q, type, note, ref, date)); return; }
   const before = +p.stock || 0;
   p.stock = Math.max(0, before + qty);
   lowAlert(p, before);
@@ -381,11 +407,11 @@ const inRange = (d, a, b) => { const t = new Date(d).getTime(); return t >= a &&
 const validOrders = () => db.orders.filter(o => o.status !== 'cancel');
 function b2bTotals(b) {
   // nakon fakturisanja cijene su zaključane (b.fix) — kasnija promjena cjenovnika ne mijenja izdatu fakturu
-  const lines = b.items.map(i => { const p0 = prod(i.id) || { price: 0, cost: 0, size: '', name: { me: i.id } }; const fx = b.fix && b.fix[i.id]; const p = fx ? Object.assign({}, p0, { price: fx.price, cost: fx.cost }) : p0; const price = +(p.price * (1 - (b.discount || 0) / 100)).toFixed(2); return { p, q: i.q, price, total: price * i.q, cost: (p.cost || 0) * i.q }; });
+  const lines = b.items.map(i => { const pp = prod(i.id), p0 = pp ? Object.assign({}, pp, { cost: costP(pp) }) : { price: 0, cost: 0, size: '', name: { me: i.id } }; const fx = b.fix && b.fix[i.id]; const p = fx ? Object.assign({}, p0, { price: fx.price, cost: fx.cost }) : p0; const price = +(p.price * (1 - (b.discount || 0) / 100)).toFixed(2); return { p, q: i.q, price, total: price * i.q, cost: (p.cost || 0) * i.q }; });
   const gross = lines.reduce((a, l) => a + l.total, 0);
   return { lines, gross, net: gross / (1 + S().vat / 100), vat: gross - gross / (1 + S().vat / 100), cost: lines.reduce((a, l) => a + l.cost, 0), pcs: b.items.reduce((a, i) => a + i.q, 0) };
 }
-function costOf(items) { return items.reduce((a, i) => a + ((prod(i.id) || {}).cost || 0) * i.q, 0); }
+function costOf(items) { return items.reduce((a, i) => a + (i.parts ? i.parts.reduce((x, c) => x + (+(prod(c.id) || {}).cost || 0) * c.q, 0) : costP(prod(i.id))) * i.q, 0); }
 function finance(a, b) {
   const ords = validOrders().filter(o => inRange(o.date, a, b));
   const web = ords.reduce((s, o) => s + o.subtotal, 0);
@@ -410,7 +436,7 @@ function daily(days, offset = 0) {
 const counts = () => ({
   orders: db.orders.filter(o => o.status === 'new').length,
   inq: db.inquiries.filter(q => q.status === 'new').length + db.b2b.filter(b => b.status === 'new').length + db.withdrawals.filter(w => w.status === 'new').length,
-  low: db.products.filter(p => p.active !== false && p.stock <= minOf(p)).length
+  low: db.products.filter(p => p.active !== false && !isBundle(p) && p.stock <= minOf(p)).length
 });
 
 /* =========================================================
@@ -577,7 +603,7 @@ VIEWS.pregled = v => {
   const topL = Object.entries(top).sort((x, y) => y[1].v - x[1].v); const topMax = topL[0] ? topL[0][1].v : 1;
   const cities = {}; F.ords.forEach(o => { const ct = o.customer.city || '—'; cities[ct] = (cities[ct] || 0) + o.total; });
   const cityL = Object.entries(cities).sort((x, y) => y[1] - x[1]).slice(0, 6); const cMax = cityL[0] ? cityL[0][1] : 1;
-  const low = db.products.filter(p => p.active !== false && p.stock <= minOf(p));
+  const low = db.products.filter(p => p.active !== false && !isBundle(p) && p.stock <= minOf(p));
   v.innerHTML = `
   ${S().paused ? `<div class="banner">${I.alert}<span>Online prodaja je pauzirana — kupci ne mogu da poruče.</span><a class="btn sm" href="#podesavanja">Uključi</a></div>` : ''}
   <div class="toolbar"><div class="seg" id="per">${[7, 30, 90].map(p => `<button data-p="${p}" class="${p === period ? 'on' : ''}">${p} dana</button>`).join('')}</div>
@@ -647,14 +673,14 @@ function orderDrawer(no) {
       <div><p class="sec-t">Status</p>${o.status === 'cancel' ? `<div class="banner" style="margin:0;background:var(--bad-bg);color:var(--bad)">${I.x}<span>Porudžbina je otkazana — roba je vraćena na stanje.</span></div>` : `<div class="steps">${flow.map((s, i) => `<button data-st="${s}" class="${i < ci ? 'done' : i === ci ? 'cur' : ''}"><i>${i < ci ? '✓' : i + 1}</i>${ST.order[s][0]}</button>`).join('')}</div>`}</div>
       <div><p class="sec-t">Kupac</p><dl class="kv"><dt>Ime</dt><dd>${esc(c.name)}</dd><dt>Telefon</dt><dd>${esc(c.phone)}</dd><dt>Adresa</dt><dd>${esc(c.address)}, ${esc(c.city)}</dd>${c.email ? `<dt>Email</dt><dd>${esc(c.email)}</dd>` : ''}${c.note ? `<dt>Napomena</dt><dd>${esc(c.note)}</dd>` : ''}</dl>
         <div class="quick" style="margin-top:12px"><a class="btn sm" href="${telHref(c.phone)}">${I.phone}Pozovi</a><a class="btn sm" href="${viberHref(c.phone)}">${I.chat}Viber</a><a class="btn sm" href="${waHref(c.phone)}" target="_blank" rel="noopener">${I.chat}WhatsApp</a><button class="btn sm" id="cpCour">${I.truck}Podaci za kurira</button></div></div>
-      <div><p class="sec-t">Proizvodi</p><div class="lines">${o.items.map(i => `<div class="ln-i"><img src="${imgSrc(prod(i.id))}" alt=""><span><b>${esc(i.name)}</b><small>${esc(i.size || '')} · ${i.q} × ${eur(i.price)}</small></span><b class="mono">${eur(i.q * i.price)}</b></div>`).join('')}</div></div>
+      <div><p class="sec-t">Proizvodi</p><div class="lines">${o.items.map(i => `<div class="ln-i"><img src="${imgSrc(prod(i.id))}" alt=""><span><b>${esc(i.name)}</b><small>${esc(i.size || '')} · ${i.q} × ${eur(i.price)}</small>${i.parts ? `<small class="set-in">U setu: ${i.parts.map(c => `${c.q * i.q}× ${esc(c.name)} ${esc(c.size)}`).join(' · ')}</small>` : ''}</span><b class="mono">${eur(i.q * i.price)}</b></div>`).join('')}</div></div>
       <div class="sum"><div><span>Međuzbir</span><span>${eur(o.subtotal)}</span></div><div><span>Dostava</span><span>${o.shipping ? eur(o.shipping) : 'Besplatna'}</span></div><div><span>Zarada na porudžbini</span><span>${eur(o.subtotal / (1 + S().vat / 100) - costOf(o.items) - S().courierCost + o.shipping / (1 + S().vat / 100))}</span></div><div class="t"><span>Za naplatu${o.pay === 'cod' ? ' (pouzeće)' : ''}</span><span>${eur(o.total)}</span></div></div>
       <div><p class="sec-t">Istorija</p><div class="timeline">${(o.log || []).slice().reverse().map(l => `<div><span><b>${esc(l.s)}</b> · ${fDate(l.t)} ${fTime(l.t)}</span></div>`).join('')}</div></div>
     </div>
     <div class="dr-f">${o.status !== 'cancel' && o.status !== 'done' ? `<button class="btn danger" id="cancelO">${I.x}Otkaži</button>` : ''}${o.status === 'cancel' ? `<button class="btn" id="restoreO">${I.undo}Vrati porudžbinu</button>` : ''}${ci >= 0 && ci < 3 ? `<button class="btn primary" id="nextO">${I.check}${['Potvrdi porudžbinu', 'Označi kao poslato', 'Označi kao isporučeno'][ci]}</button>` : ''}</div>`, d => {
     const set = (s, msg) => {
-      if (s === 'cancel') o.items.forEach(i => stockMove(i.id, i.q, 'povrat', 'Otkazana porudžbina', o.no));
-      if (o.status === 'cancel' && s !== 'cancel') o.items.forEach(i => stockMove(i.id, -i.q, 'prodaja', 'Vraćena porudžbina', o.no));
+      if (s === 'cancel') o.items.forEach(i => itemMove(i, 1, 'povrat', 'Otkazana porudžbina', o.no));
+      if (o.status === 'cancel' && s !== 'cancel') o.items.forEach(i => itemMove(i, -1, 'prodaja', 'Vraćena porudžbina', o.no));
       o.status = s; (o.log = o.log || []).push({ t: new Date().toISOString(), s: msg || ST.order[s][0] }); save(); render(); orderDrawer(o.no); toast(`${o.no} · ${ST.order[s][0]}`);
     };
     $$('[data-st]', d).forEach(b => b.onclick = () => set(b.dataset.st));
@@ -669,7 +695,7 @@ function newOrderDrawer() {
   const P = db.products.filter(p => p.active !== false);
   openDrawer(`${drH('Nova porudžbina', 'Za porudžbine primljene telefonom, Viberom ili u prodavnici')}
     <div class="dr-b">
-      <div><p class="sec-t">Proizvodi</p><div class="lines" id="noItems">${P.map(p => `<div class="ln-i" style="grid-template-columns:44px 1fr auto"><img src="${imgSrc(p)}" alt=""><span><b>${esc(p.name.me)}</b><small>${p.size} · ${eur(p.price)} · na stanju ${p.stock}</small></span><span style="display:flex;align-items:center;gap:6px"><button class="icon-btn" data-d="-1" data-id="${p.id}" style="width:34px;height:34px">−</button><b class="mono" data-q="${p.id}" style="min-width:20px;text-align:center">0</b><button class="icon-btn" data-d="1" data-id="${p.id}" style="width:34px;height:34px">+</button></span></div>`).join('')}</div></div>
+      <div><p class="sec-t">Proizvodi</p><div class="lines" id="noItems">${P.map(p => `<div class="ln-i" style="grid-template-columns:44px 1fr auto"><img src="${imgSrc(p)}" alt=""><span><b>${esc(p.name.me)}</b><small>${esc(p.size)} · ${eur(p.price)} · ${isBundle(p) ? 'može se složiti ' + stk(p) : 'na stanju ' + stk(p)}</small></span><span style="display:flex;align-items:center;gap:6px"><button class="icon-btn" data-d="-1" data-id="${p.id}" style="width:34px;height:34px">−</button><b class="mono" data-q="${p.id}" style="min-width:20px;text-align:center">0</b><button class="icon-btn" data-d="1" data-id="${p.id}" style="width:34px;height:34px">+</button></span></div>`).join('')}</div></div>
       <div class="grid2"><label class="in"><span>Ime i prezime</span><input id="noName"></label><label class="in"><span>Telefon</span><input id="noPhone" inputmode="tel"></label></div>
       <div class="grid2"><label class="in"><span>Adresa</span><input id="noAddr"></label><label class="in"><span>Grad</span><select id="noCity">${(window.SOFIA_CITIES || []).map(c => `<option>${c}</option>`).join('')}</select></label></div>
       <label class="in"><span>Napomena</span><input id="noNote"></label>
@@ -683,7 +709,7 @@ function newOrderDrawer() {
       $('#noSum', d).innerHTML = `<div><span>Međuzbir</span><span>${eur(sub)}</span></div><div><span>Dostava</span><span>${ship ? eur(ship) : 'Besplatna'}</span></div><div class="t"><span>Ukupno</span><span>${eur(sub + ship)}</span></div>`;
       return { sub, ship };
     };
-    $('#noItems', d).onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; const id = b.dataset.id; const mx = Math.max(0, +prod(id).stock || 0); if (+b.dataset.d > 0 && (sel[id] || 0) >= mx) return toast(mx ? `Na stanju je samo ${mx} kom` : 'Proizvod nije na stanju — prvo unesite prijem robe', 'warn'); sel[id] = clamp((sel[id] || 0) + +b.dataset.d, 0, mx); if (!sel[id]) delete sel[id]; $(`[data-q="${id}"]`, d).textContent = sel[id] || 0; upd(); };
+    $('#noItems', d).onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; const id = b.dataset.id; if (+b.dataset.d > 0 && !fitsStock(Object.assign({}, sel, { [id]: (sel[id] || 0) + 1 }))) return toast(stk(prod(id)) ? 'Nema dovoljno na stanju za još jedan komad (računajući i ostalo što je već izabrano)' : 'Proizvod nije na stanju — prvo unesite prijem robe', 'warn'); sel[id] = clamp((sel[id] || 0) + +b.dataset.d, 0, 999); if (!sel[id]) delete sel[id]; $(`[data-q="${id}"]`, d).textContent = sel[id] || 0; upd(); };
     $('#noFree', d).onchange = upd; upd();
     $('#noSave', d).onclick = () => {
       const name = $('#noName', d).value.trim(), phone = $('#noPhone', d).value.trim();
@@ -691,9 +717,9 @@ function newOrderDrawer() {
       if (!name || !phone) return toast('Unesite ime i telefon kupca', 'warn');
       const { sub, ship } = upd(); const dt = new Date();
       const no = 'SO-' + String(dt.getFullYear()).slice(2) + String(dt.getMonth() + 1).padStart(2, '0') + String(dt.getDate()).padStart(2, '0') + '-' + Math.floor(5000 + Math.random() * 4999);
-      const items = Object.entries(sel).map(([id, qq]) => { const p = prod(id); return { id, q: qq, price: p.price, name: p.name.me, size: p.size }; });
+      const items = Object.entries(sel).map(([id, qq]) => { const p = prod(id), it = { id, q: qq, price: p.price, name: p.name.me, size: p.size }, ps = partsSnap(p); if (ps) it.parts = ps; return it; });
       db.orders.unshift({ no, date: dt.toISOString(), customer: { name, phone, address: $('#noAddr', d).value.trim(), city: $('#noCity', d).value, note: $('#noNote', d).value.trim(), email: '' }, items, subtotal: sub, shipping: ship, total: sub + ship, pay: 'cod', status: 'conf', source: 'phone', lang: 'me', log: [{ t: dt.toISOString(), s: 'Unijeto ručno (telefon)' }] });
-      items.forEach(i => stockMove(i.id, -i.q, 'prodaja', 'Porudžbina telefonom', no));
+      items.forEach(i => itemMove(i, -1, 'prodaja', 'Porudžbina telefonom', no));
       save(); closeDrawer(); route = 'porudzbine'; location.hash = 'porudzbine'; render(); toast('Porudžbina ' + no + ' sačuvana');
     };
   });
@@ -748,10 +774,11 @@ function ibBind(root) {
   const st = $('[data-ibst]', root); if (st) st.onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; x.status = b.dataset.s; rerender(); toast('Status: ' + b.textContent); };
   if (ibTab !== 'b2b') return;
   const setB = s => {
-    if (s === 'inv' && !x.fix) { x.fix = {}; x.items.forEach(i => { const p = prod(i.id); if (p) x.fix[i.id] = { price: p.price, cost: p.cost || 0 }; }); }
-    if (s === 'inv' && !x.stockOut) { x.items.forEach(i => stockMove(i.id, -i.q, 'prodaja', 'Faktura ' + (x.invoiceNo || ''), x.company)); x.stockOut = true; }
+    if (s === 'inv' && !x.fix) { x.fix = {}; x.items.forEach(i => { const p = prod(i.id); if (p) { x.fix[i.id] = { price: p.price, cost: costP(p) }; const ps = partsSnap(p); if (ps) x.fix[i.id].parts = ps; } }); }
+    const b2bItem = i => ({ id: i.id, q: i.q, parts: (x.fix && x.fix[i.id] && x.fix[i.id].parts) || undefined });
+    if (s === 'inv' && !x.stockOut) { x.items.forEach(i => itemMove(b2bItem(i), -1, 'prodaja', 'Faktura ' + (x.invoiceNo || ''), x.company)); x.stockOut = true; }
     if (s === 'inv' && !x.invoiceNo) { const n = db.b2b.filter(b => b.invoiceNo).length + 31; x.invoiceNo = 'F-' + new Date().getFullYear() + '-' + String(n).padStart(3, '0'); x.invDate = new Date().toISOString(); }
-    if (['rej', 'new', 'offer'].includes(s) && x.stockOut) { x.items.forEach(i => stockMove(i.id, i.q, 'povrat', 'Storno fakture ' + x.invoiceNo, x.company)); x.stockOut = false; }
+    if (['rej', 'new', 'offer'].includes(s) && x.stockOut) { x.items.forEach(i => itemMove(b2bItem(i), 1, 'povrat', 'Storno fakture ' + x.invoiceNo, x.company)); x.stockOut = false; }
     if (['new', 'offer'].includes(s)) delete x.fix;
     x.status = s; (x.log = x.log || []).push({ t: new Date().toISOString(), s: ST.b2b[s][0] }); rerender(); toast(x.company + ' · ' + ST.b2b[s][0]);
   };
@@ -767,18 +794,145 @@ function ibBind(root) {
 /* ---------- PROIZVODI ---------- */
 VIEWS.proizvodi = v => {
   const list = db.products.filter(p => !q || JSON.stringify(p.name).toLowerCase().includes(q)).sort((a, b) => (a.order || 0) - (b.order || 0));
-  v.innerHTML = `<div class="toolbar"><p class="muted">${db.products.filter(p => p.active !== false).length} aktivnih na sajtu · promjene su odmah vidljive kupcima</p><button class="btn primary" id="newP">${I.plus}Novi proizvod</button></div>
-  <div class="pgrid">${list.map(p => { const m = p.price ? (p.price / (1 + S().vat / 100) - p.cost) / (p.price / (1 + S().vat / 100)) * 100 : 0; const lvl = p.stock <= 0 ? 'out' : p.stock <= minOf(p) ? 'low' : ''; return `<div class="pc ${p.active === false ? 'off' : ''}">
-    <div class="pc-img"><img src="${imgSrc(p)}" alt=""><div class="pc-tags">${p.active === false ? '<span class="pill p-gray">Skriven</span>' : ''}${p.old ? '<span class="pill p-cancel">Akcija</span>' : ''}${p.badge === 'best' ? '<span class="pill p-done">Najbolja vrijednost</span>' : ''}</div></div>
-    <div class="pc-b"><div class="pc-meta"><span>${esc(CAT[p.cat] || p.cat)} · ${esc(p.size)}</span><span>${p.stock} kom</span></div><h4>${esc(p.name.me)}</h4>
-      <div class="stockbar ${lvl}"><i style="width:${clamp(p.stock / Math.max(minOf(p) * 4, 1) * 100, 3, 100)}%"></i></div>
-      <div class="pc-price"><b>${eur(p.price)}</b>${p.old ? `<s>${eur(p.old)}</s>` : ''}<em>marža ${m.toFixed(0)}%</em></div>
+  const nSets = db.products.filter(isSetP).length;
+  v.innerHTML = `<div class="toolbar"><p class="muted">${db.products.filter(p => p.active !== false).length} aktivnih na sajtu${nSets ? ' · ' + nSets + (nSets % 10 === 1 && nSets % 100 !== 11 ? ' set' : (nSets % 10 >= 2 && nSets % 10 <= 4 && (nSets % 100 < 12 || nSets % 100 > 14)) ? ' seta' : ' setova') : ''} · promjene su odmah vidljive kupcima</p><div class="quick"><button class="btn" id="newSet">${I.box}Novi set</button><button class="btn primary" id="newP">${I.plus}Novi proizvod</button></div></div>
+  <div class="pgrid">${list.map(p => { const st = stk(p), set = isSetP(p), co = costP(p), net = p.price / (1 + S().vat / 100), m = p.price ? (net - co) / net * 100 : 0; const lvl = st <= 0 ? 'out' : (!isBundle(p) && st <= minOf(p)) ? 'low' : ''; return `<div class="pc ${p.active === false ? 'off' : ''}${set ? ' is-set' : ''}">
+    <div class="pc-img"><img src="${imgSrc(p)}" alt=""><div class="pc-tags">${set ? `<span class="pill p-conf">Set · ${setPcs(p)} kom</span>` : ''}${p.active === false ? '<span class="pill p-gray">Skriven</span>' : ''}${set && p.feat ? '<span class="pill p-ship">Na početnoj</span>' : ''}${!set && p.old ? '<span class="pill p-cancel">Akcija</span>' : ''}${p.badge === 'best' ? '<span class="pill p-done">Najbolja vrijednost</span>' : ''}</div></div>
+    <div class="pc-b"><div class="pc-meta"><span>${esc(CAT[p.cat] || p.cat)}${set ? '' : ' · ' + esc(p.size)}</span><span>${isBundle(p) ? 'može se složiti ' + st : st + ' kom'}</span></div><h4>${esc(p.name.me)}</h4>
+      ${set ? `<p class="set-mini">${(p.items || []).map(i => { const c = prod(i.id); return c ? `<span title="${esc(c.name.me)} ${esc(c.size)}"><img src="${imgSrc(c)}" alt="">${i.q > 1 ? `<i>${i.q}×</i>` : ''}</span>` : ''; }).join('')}</p>` : `<div class="stockbar ${lvl}"><i style="width:${clamp(st / Math.max(minOf(p) * 4, 1) * 100, 3, 100)}%"></i></div>`}
+      <div class="pc-price"><b>${eur(p.price)}</b>${p.old ? `<s>${eur(p.old)}</s>` : ''}<em>${set && p.old ? 'ušteda ' + Math.round((1 - p.price / p.old) * 100) + '% · ' : ''}marža ${m.toFixed(0)}%</em></div>
       <div class="pc-act"><button class="btn sm" data-edit="${p.id}">${I.edit}Uredi</button><button class="btn sm" data-tog="${p.id}">${p.active === false ? 'Prikaži' : 'Sakrij'}</button></div></div></div>`; }).join('')}
-    <button class="pc pc-new" id="newP2">${I.plus}<span>Dodaj proizvod</span></button></div>`;
+    <button class="pc pc-new" id="newP2">${I.plus}<span>Dodaj proizvod</span></button><button class="pc pc-new" id="newSet2">${I.box}<span>Napravi set</span></button></div>`;
   $$('[data-edit]', v).forEach(b => b.onclick = () => productDrawer(b.dataset.edit));
-  $$('[data-tog]', v).forEach(b => b.onclick = () => { const p = prod(b.dataset.tog); p.active = p.active === false; save(); render(); toast(p.active ? 'Proizvod je vidljiv na sajtu' : 'Proizvod je sakriven sa sajta'); });
+  $$('[data-tog]', v).forEach(b => b.onclick = () => { const p = prod(b.dataset.tog); p.active = p.active === false; save(); render(); toast(p.active ? (isSetP(p) ? 'Set je vidljiv na sajtu' : 'Proizvod je vidljiv na sajtu') : (isSetP(p) ? 'Set je sakriven sa sajta' : 'Proizvod je sakriven sa sajta')); });
   $('#newP').onclick = $('#newP2').onclick = () => productDrawer(null);
+  $('#newSet').onclick = $('#newSet2').onclick = () => setDrawer(null);
 };
+/* ---------- SETOVI: sastavljanje i uređivanje ---------- */
+/* slika seta složena od fotografija proizvoda (kad klijent ne doda svoju) */
+function setComposite(items) {
+  const units = []; items.forEach(i => { const c = prod(i.id); if (c && c.img) for (let k = 0; k < Math.min(i.q, 2); k++) units.push(c); });
+  const list = units.slice(0, 7); if (!list.length) return Promise.resolve('');
+  const load = c => new Promise(res => { const im = new Image(); im.onload = () => res({ c, im }); im.onerror = () => res(null); im.src = imgSrc(c); });
+  return Promise.all(list.map(load)).then(arr => {
+    arr = arr.filter(Boolean); if (!arr.length) return '';
+    const W = 1200, H = 860, base = 70, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    // veća pakovanja su viša; najviši u sredini, niži prema krajevima
+    arr.forEach(u => { u.h = (u.c.big ? 690 : /500 ml|0,5|0\.5/.test(u.c.size || '') ? 520 : 610); u.w = u.h * u.im.width / u.im.height; });
+    arr.sort((a, b) => b.h - a.h);
+    const order = []; arr.forEach((u, i) => (i % 2 ? order.unshift(u) : order.push(u)));
+    const total = order.reduce((a, u) => a + u.w, 0), n = order.length, room = W - 90;
+    const overlap = n > 1 ? Math.max(0.14 * (total / n), (total - room) / (n - 1)) : 0;
+    const span = total - overlap * (n - 1), k = span > room ? room / span : 1;
+    let x = (W - span * k) / 2; order.forEach(u => { u.x = x; u.dw = u.w * k; u.dh = u.h * k; x += (u.w - overlap) * k; });
+    // prvo krajnji, na kraju srednji — da srednji stoje ispred
+    const mid = (n - 1) / 2; order.map((u, i) => ({ u, d: Math.abs(i - mid) })).sort((a, b) => b.d - a.d).forEach(({ u }) => {
+      g.save(); g.filter = 'blur(14px)'; g.fillStyle = 'rgba(22,58,41,.20)'; g.beginPath(); g.ellipse(u.x + u.dw / 2, H - base + 6, u.dw * .42, 16, 0, 0, Math.PI * 2); g.fill(); g.restore();
+      g.drawImage(u.im, u.x, H - base - u.dh, u.dw, u.dh);
+    });
+    // izrez na sadržaj, da set ispuni okvir na sajtu kao i ostale fotografije
+    const x0 = Math.max(0, Math.floor(Math.min(...order.map(u => u.x)) - 28)), x1 = Math.min(W, Math.ceil(Math.max(...order.map(u => u.x + u.dw)) + 28)), y0 = Math.max(0, Math.floor(H - base - Math.max(...order.map(u => u.dh)) - 24)), y1 = Math.min(H, H - base + 44);
+    const o2 = document.createElement('canvas'); o2.width = x1 - x0; o2.height = y1 - y0; o2.getContext('2d').drawImage(cv, x0, y0, o2.width, o2.height, 0, 0, o2.width, o2.height);
+    let out = o2.toDataURL('image/webp', .9); if (!out.startsWith('data:image/webp')) out = o2.toDataURL('image/png');
+    return out;
+  }).catch(() => '');
+}
+const SET_CAT = { me: { kitchen: 'kuhinju', bath: 'kupatilo', glass: 'staklo', floor: 'podove', dish: 'posuđe', nero: 'dezinfekciju' }, en: { kitchen: 'kitchen', bath: 'bathroom', glass: 'glass', floor: 'floors', dish: 'dishes', nero: 'disinfection' }, ru: { kitchen: 'кухни', bath: 'ванной', glass: 'стёкол', floor: 'пола', dish: 'посуды', nero: 'дезинфекции' } };
+function setAutoText(p) {
+  const n = setPcs(p), cats = l => { const a = [...new Set(p.items.map(i => (prod(i.id) || {}).cat).filter(c => SET_CAT[l][c]))].map(c => SET_CAT[l][c]); return a.length > 1 ? a.slice(0, -1).join(', ') + { me: ' i ', en: ' and ', ru: ' и ' }[l] + a[a.length - 1] : (a[0] || ''); };
+  const ruN = n % 10 === 1 && n % 100 !== 11 ? 'средство' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'средства' : 'средств';
+  const short = { me: `${n} proizvoda u jednom paketu${cats('me') ? ' — za ' + cats('me') : ''}.`, en: `${n} products in one package${cats('en') ? ' — for ' + cats('en') : ''}.`, ru: `${n} ${ruN} в одном наборе${cats('ru') ? ' — для ' + cats('ru') : ''}.` };
+  const lst = l => p.items.map(i => { const c = prod(i.id); return c ? `${i.q} × ${c.name[l] || c.name.me} ${c.size}` : ''; }).filter(Boolean).join(', ');
+  const desc = { me: `U setu: ${lst('me')}. Blaga formula sa više od 98% sastojaka prirodnog porijekla.`, en: `In the set: ${lst('en')}. A gentle formula with more than 98% naturally derived ingredients.`, ru: `В наборе: ${lst('ru')}. Мягкая формула: более 98% ингредиентов природного происхождения.` };
+  const use = { me: 'Svaki proizvod koristite prema uputstvu na etiketi. Čuvati van domašaja djece, na temperaturi od 5 do 25 °C.', en: 'Use each product according to its label. Keep out of reach of children, store at 5–25 °C.', ru: 'Используйте каждое средство согласно этикетке. Хранить в недоступном для детей месте при температуре 5–25 °C.' };
+  return { short, desc, use };
+}
+function setDrawer(id) {
+  const isNew = !id;
+  const p = isNew ? { id: '', cat: 'set', size: '', price: 0, cost: 0, old: 0, stock: 0, min: null, img: '', autoImg: true, active: true, badge: '', scent: false, items: [], stockMode: 'items', feat: !db.products.some(isSetP), name: { me: '', en: '', ru: '' }, short: { me: '', en: '', ru: '' }, desc: { me: '', en: '', ru: '' }, use: { me: '', en: '', ru: '' }, order: db.products.length }
+    : JSON.parse(JSON.stringify(prod(id)));
+  ['name', 'short', 'desc', 'use'].forEach(k => { p[k] = Object.assign({ me: '', en: '', ru: '' }, p[k] || {}); });
+  p.items = (p.items || []).filter(i => prod(i.id)); if (!p.stockMode) p.stockMode = 'items';
+  const items0 = JSON.stringify(p.items), auto0 = isNew ? null : setAutoText(p);
+  let lang = 'me', imgStale = false;
+  const pool = db.products.filter(x => !isSetP(x)).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const qOf = pid => (p.items.find(i => i.id === pid) || { q: 0 }).q;
+  const txt = () => `<div class="ltabs" id="sLang">${['me', 'en', 'ru'].map(l => `<button type="button" data-l="${l}" class="${l === lang ? 'on' : ''}">${{ me: 'Crnogorski', en: 'English', ru: 'Русский' }[l]}</button>`).join('')}</div>
+    <div style="display:grid;gap:12px"><label class="in"><span>Naziv seta</span><input data-k="name" value="${esc(p.name[lang] || '')}" placeholder="${lang === 'me' ? 'npr. Eko set za kuhinju' : ''}"></label><label class="in"><span>Kratak opis (kartica i traka na početnoj)</span><textarea data-k="short" rows="2" style="min-height:64px" placeholder="Prazno = aplikacija sama napiše">${esc(p.short[lang] || '')}</textarea></label><label class="in"><span>Opis</span><textarea data-k="desc" placeholder="Prazno = aplikacija sama upiše šta je u setu">${esc(p.desc[lang] || '')}</textarea></label></div>`;
+  openDrawer(`${drH(isNew ? 'Novi set' : esc(p.name.me), 'Izaberite proizvode i upišite cijenu — sajt sam prikazuje sastav, uštedu i ponudu u korpi')}
+    <div class="dr-b">
+      <div><p class="sec-t">1 · Šta je u setu</p><div class="lines set-pick" id="sItems">${pool.map(c => `<div class="ln-i${qOf(c.id) ? ' on' : ''}${c.active === false ? ' dim' : ''}" data-row="${c.id}" style="grid-template-columns:44px 1fr auto"><img src="${imgSrc(c)}" alt=""><span><b>${esc(c.name.me)}</b><small>${esc(c.size)} · ${eur(c.price)} · na stanju ${stk(c)}${c.active === false ? ' · skriven na sajtu' : ''}</small></span><span style="display:flex;align-items:center;gap:6px"><button type="button" class="icon-btn" data-d="-1" data-id="${c.id}" style="width:34px;height:34px">−</button><b class="mono" data-q="${c.id}" style="min-width:20px;text-align:center">${qOf(c.id)}</b><button type="button" class="icon-btn" data-d="1" data-id="${c.id}" style="width:34px;height:34px">+</button></span></div>`).join('')}</div></div>
+      <div><p class="sec-t">2 · Cijena</p>
+        <div class="grid2"><label class="in"><span>Cijena seta (€, sa PDV)</span><input id="sPrice" type="number" step="0.01" min="0" value="${p.price || ''}"></label>
+          <div class="in"><span>Popust na zbir pojedinačnih cijena</span><div class="set-disc" id="sDisc">${[10, 15, 20, 25, 30].map(n => `<button type="button" data-p="${n}">−${n}%</button>`).join('')}</div></div></div>
+        <div class="sum" id="sCalc" style="margin-top:12px"></div></div>
+      <div><p class="sec-t">3 · Naziv i opis</p><div id="sTxt">${txt()}</div></div>
+      <div><p class="sec-t">4 · Fotografija</p><div class="up"><div class="up-img" id="sBox">${p.img ? `<img src="${imgSrc(p)}" alt="">` : `<span class="muted small">Složiće se sama</span>`}</div><div style="display:grid;gap:8px"><p class="muted small" id="sImgNote"></p><div class="quick"><label class="btn">${I.plus}Svoja fotografija<input type="file" accept="image/*" id="sFile" hidden></label><button type="button" class="btn" id="sAuto">${I.box}Složi od proizvoda</button></div></div></div></div>
+      <div><p class="sec-t">5 · Stanje</p><div class="set-mode" id="sMode">
+        <label class="${p.stockMode !== 'own' ? 'on' : ''}"><input type="radio" name="sMode" value="items" ${p.stockMode !== 'own' ? 'checked' : ''}><span><b>Pakuje se iz zaliha proizvoda</b><small>Preporučeno. Set nema svoje stanje — kad se proda, skidaju se proizvodi koji su u njemu.</small></span></label>
+        <label class="${p.stockMode === 'own' ? 'on' : ''}"><input type="radio" name="sMode" value="own" ${p.stockMode === 'own' ? 'checked' : ''}><span><b>Unaprijed upakovan</b><small>Set stoji na polici kao gotov paket i ima svoje stanje (prijem kroz Zalihe).</small></span></label></div>
+        <p class="muted small" id="sStockInfo" style="margin-top:10px"></p>
+        <label class="in" id="sStockWrap" style="margin-top:10px" hidden><span>${isNew || prod(id).stockMode !== 'own' ? 'Početna zaliha gotovih setova (kom)' : 'Na stanju (kom)'}</span><input id="sStock" type="number" min="0" value="${isNew ? 0 : (+prod(id).stock || 0)}" ${isNew || prod(id).stockMode !== 'own' ? '' : 'disabled'}></label></div>
+      <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:center"><label class="sw"><input type="checkbox" id="sAct" ${p.active !== false ? 'checked' : ''}><i></i>Vidljiv na sajtu</label><label class="sw"><input type="checkbox" id="sFeat" ${p.feat ? 'checked' : ''}><i></i>Istakni na početnoj</label><label class="sw"><input type="checkbox" id="sBest" ${p.badge === 'best' ? 'checked' : ''}><i></i>„Najbolja vrijednost“</label><label class="in" style="width:110px"><span>Redoslijed</span><input id="sOrder" type="number" value="${p.order || 0}"></label></div>
+    </div>
+    <div class="dr-f">${isNew ? '' : `<button class="btn danger" id="sDel" style="margin-right:auto">${I.trash}Obriši</button>`}<button class="btn" data-close>Odustani</button><button class="btn primary" id="sSave">${I.check}Sačuvaj set</button></div>`, d => {
+    const mode = () => $('input[name=sMode]:checked', d).value;
+    const calc = () => {
+      const sum = setSumP(p), pr = +$('#sPrice', d).value || 0, pcs = setPcs(p), co = +p.items.reduce((a, i) => a + (+(prod(i.id) || {}).cost || 0) * i.q, 0).toFixed(2), net = pr / (1 + S().vat / 100), save = +(sum - pr).toFixed(2);
+      $('#sCalc', d).innerHTML = pcs ? `<div><span>U setu</span><span>${pcs} kom · ${p.items.length} ${p.items.length === 1 ? 'proizvod' : 'različitih'}</span></div><div><span>Pojedinačno (zbir cijena)</span><span>${eur(sum)}</span></div>
+        <div><span>Kupac štedi</span><span style="color:${save > 0 ? 'var(--ok)' : 'var(--bad)'}">${pr ? (save > 0 ? eur(save) + ' · ' + Math.round(save / sum * 100) + '%' : 'nema uštede — cijena nije niža od zbira') : '—'}</span></div>
+        <div><span>Nabavna vrijednost</span><span>${eur(co)}</span></div><div class="t"><span>Zarada po setu</span><span>${pr ? eur(net - co) + ' · marža ' + (net ? ((net - co) / net * 100).toFixed(0) : 0) + '%' : '—'}</span></div>` : `<div><span>Dodajte proizvode dugmetom +</span><span></span></div>`;
+      const n = p.items.length ? Math.max(0, Math.min(...p.items.map(i => Math.floor(stk(prod(i.id)) / i.q)))) : 0, lim = p.items.map(i => ({ c: prod(i.id), n: Math.floor(stk(prod(i.id)) / i.q) })).sort((a, b) => a.n - b.n)[0];
+      $('#sStockInfo', d).textContent = mode() === 'own' ? 'Stanje gotovih setova se vodi posebno i ne zavisi od stanja pojedinačnih proizvoda.' : (p.items.length ? `Od trenutnih zaliha može se složiti ${n} ${n === 1 ? 'set' : 'setova'}${lim && lim.c ? ' — ograničava: ' + lim.c.name.me + ' ' + lim.c.size + ' (' + stk(lim.c) + ' kom)' : ''}.` : '');
+      $('#sStockWrap', d).hidden = mode() !== 'own';
+      $$('#sMode label', d).forEach(l => l.classList.toggle('on', $('input', l).checked));
+      $('#sImgNote', d).innerHTML = p.autoImg || !p.img ? 'Sliku aplikacija sama slaže od fotografija proizvoda u setu. Možete dodati i svoju.' : (imgStale ? '<b style="color:var(--bad)">Sastav je promijenjen — fotografija možda više ne odgovara.</b> Dodajte novu ili kliknite „Složi od proizvoda“.' : 'Koristi se vaša fotografija. „Složi od proizvoda“ je zamjenjuje automatskom.');
+    };
+    const redraw = async () => { if (!(p.autoImg || !p.img)) return; const u = await setComposite(p.items); if (u) { p.img = u; p.autoImg = true; $('#sBox', d).innerHTML = `<img src="${u}" alt="">`; } else if (!p.items.length) { p.img = ''; $('#sBox', d).innerHTML = `<span class="muted small">Složiće se sama</span>`; } };
+    $('#sItems', d).onclick = e => {
+      const b = e.target.closest('[data-d]'); if (!b) return; const pid = b.dataset.id, n = clamp(qOf(pid) + +b.dataset.d, 0, 9);
+      p.items = p.items.filter(i => i.id !== pid); if (n) p.items.push({ id: pid, q: n });
+      p.items.sort((a, b2) => pool.findIndex(x => x.id === a.id) - pool.findIndex(x => x.id === b2.id));
+      $(`[data-q="${pid}"]`, d).textContent = n; $(`[data-row="${pid}"]`, d).classList.toggle('on', n > 0);
+      imgStale = !p.autoImg && !!p.img && JSON.stringify(p.items) !== items0; calc(); redraw();
+    };
+    $('#sDisc', d).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const sum = setSumP(p); if (!sum) return toast('Prvo dodajte proizvode u set', 'warn'); $('#sPrice', d).value = (Math.round(sum * (1 - b.dataset.p / 100) * 10) / 10).toFixed(2); calc(); };
+    $('#sPrice', d).addEventListener('input', calc); $('#sMode', d).onchange = calc;
+    const grab = () => $$('#sTxt [data-k]', d).forEach(el => p[el.dataset.k][lang] = el.value);
+    $('#sTxt', d).addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; grab(); lang = b.dataset.l; $('#sTxt', d).innerHTML = txt(); });
+    $('#sFile', d).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { p.img = await compressImg(f); p.autoImg = false; imgStale = false; $('#sBox', d).innerHTML = `<img src="${p.img}" alt="">`; calc(); } catch (x) { toast('Slika nije učitana', 'warn'); } };
+    $('#sAuto', d).onclick = async () => { if (!p.items.length) return toast('Prvo dodajte proizvode u set', 'warn'); p.autoImg = true; p.img = ''; imgStale = false; await redraw(); calc(); };
+    calc(); if (isNew || !p.img) redraw();
+    $('#sSave', d).onclick = async () => {
+      grab();
+      const pr = +$('#sPrice', d).value || 0, pcs = setPcs(p), sum = setSumP(p);
+      if (pcs < 2) return toast('Set mora imati najmanje dva komada — dodajte proizvode dugmetom +', 'warn');
+      if (!p.name.me.trim()) return toast('Upišite naziv seta', 'warn');
+      if (!(pr > 0)) return toast('Upišite cijenu seta', 'warn');
+      // tekstovi koje je aplikacija sama napisala prate sastav; ono što ste sami upisali se ne dira
+      const at = setAutoText(p);
+      const cat0 = (window.SOFIA_CATALOG || []).find(x => x.id === p.id), changed = JSON.stringify(p.items) !== items0;
+      ['short', 'desc', 'use'].forEach(k => ['me', 'en', 'ru'].forEach(l => { const cur = (p[k][l] || '').trim(); if (!cur || (auto0 && cur === auto0[k][l]) || (changed && cat0 && cat0[k] && cur === cat0[k][l])) p[k][l] = at[k][l]; }));
+      ['en', 'ru'].forEach(l => { if (!p.name[l]) p.name[l] = p.name.me; });
+      if ((p.autoImg || !p.img) && (JSON.stringify(p.items) !== items0 || !p.img || !/^(data:|uploads\/|assets\/)/.test(p.img))) { const u = await setComposite(p.items); if (u) { p.img = u; p.autoImg = true; } }
+      Object.assign(p, { cat: 'set', size: pcs + ' kom', price: pr, old: sum > pr + 0.004 ? sum : 0, cost: +p.items.reduce((a, i) => a + (+(prod(i.id) || {}).cost || 0) * i.q, 0).toFixed(2), stockMode: mode(), active: $('#sAct', d).checked, feat: $('#sFeat', d).checked, badge: $('#sBest', d).checked ? 'best' : '', order: +$('#sOrder', d).value || 0, min: null });
+      if (isNew) {
+        p.id = 'set-' + (p.name.me.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').replace(/^set-?/, '').slice(0, 26) || 'novi') + '-' + Math.random().toString(36).slice(2, 5);
+        p.stock = 0; db.products.push(p);
+        if (p.stockMode === 'own') { const n = Math.max(0, Math.round(+$('#sStock', d).value || 0)); if (n) { p.stock = n; db.moves.unshift({ id: uid('MV'), date: new Date().toISOString(), pid: p.id, qty: n, type: 'prijem', cost: p.cost, note: 'Početna zaliha seta', ref: '' }); } }
+      } else {
+        const cur = prod(id), was = cur.stockMode === 'own' ? 'own' : 'items', keep = +cur.stock || 0;
+        Object.keys(cur).forEach(k => { if (!(k in p)) delete cur[k]; }); Object.assign(cur, p, { stock: keep });
+        if (was !== 'own' && p.stockMode === 'own') { const n = Math.max(0, Math.round(+$('#sStock', d).value || 0)), diff = n - keep; if (diff) { cur.stock = keep; stockMove(id, diff, diff > 0 ? 'prijem' : 'korekcija', 'Set prelazi na svoje stanje', ''); } }
+      }
+      if (p.feat) db.products.forEach(x => { if (isSetP(x) && x.id !== p.id && x.feat) x.feat = false; });
+      syncSetPrices();
+      if (save() !== false) { closeDrawer(); render(); toast(isNew ? '<b>Set je na sajtu</b>Kupci ga vide u prodavnici' + (p.feat ? ' i na početnoj' : '') + '.' : 'Izmjene seta sačuvane — vidljive na sajtu', 'ok', isNew); if (!(sum > pr)) toast('Cijena seta nije niža od zbira pojedinačnih cijena — sajt neće prikazati uštedu.', 'warn', true); }
+    };
+    const del = $('#sDel', d); if (del) del.onclick = () => confirmBox(`Obrisati set <b>${esc(p.name.me)}</b>? Proizvodi iz seta ostaju. Ako želite samo da ga uklonite sa sajta, koristite „Sakrij“.`, 'Obriši', () => { db.products = db.products.filter(x => x.id !== id); save(); render(); toast('Set obrisan'); });
+  });
+}
+
 function compressImg(file) {
   return new Promise((res, rej) => {
     const fr = new FileReader(); fr.onerror = rej;
@@ -787,14 +941,15 @@ function compressImg(file) {
   });
 }
 function productDrawer(id) {
-  const isNew = !id; const p = isNew ? { id: '', cat: 'kitchen', size: '750 ml', price: 0, cost: 0, old: 0, stock: 0, min: null, img: '', active: true, badge: '', scent: false, name: { me: '', en: '', ru: '' }, short: { me: '', en: '', ru: '' }, desc: { me: '', en: '', ru: '' }, use: { me: '', en: '', ru: '' }, order: db.products.length } : JSON.parse(JSON.stringify(prod(id)));
+  if (id && isSetP(prod(id))) return setDrawer(id);
+  const isNew = !id; const img0 = isNew ? '' : prod(id).img; const p = isNew ? { id: '', cat: 'kitchen', size: '750 ml', price: 0, cost: 0, old: 0, stock: 0, min: null, img: '', active: true, badge: '', scent: false, name: { me: '', en: '', ru: '' }, short: { me: '', en: '', ru: '' }, desc: { me: '', en: '', ru: '' }, use: { me: '', en: '', ru: '' }, order: db.products.length } : JSON.parse(JSON.stringify(prod(id)));
   let lang = 'me';
   const txt = () => `<div class="ltabs" id="pLang">${['me', 'en', 'ru'].map(l => `<button type="button" data-l="${l}" class="${l === lang ? 'on' : ''}">${{ me: 'Crnogorski', en: 'English', ru: 'Русский' }[l]}</button>`).join('')}</div>
     <div style="display:grid;gap:12px"><label class="in"><span>Naziv</span><input data-k="name" value="${esc(p.name[lang] || '')}"></label><label class="in"><span>Kratak opis (kartica)</span><textarea data-k="short" rows="2" style="min-height:64px">${esc(p.short[lang] || '')}</textarea></label><label class="in"><span>Opis</span><textarea data-k="desc">${esc(p.desc[lang] || '')}</textarea></label><label class="in"><span>Upotreba</span><textarea data-k="use" style="min-height:64px">${esc(p.use[lang] || '')}</textarea></label></div>`;
   openDrawer(`${drH(isNew ? 'Novi proizvod' : esc(p.name.me), isNew ? 'Popunite podatke — proizvod se odmah pojavljuje na sajtu' : 'Izmjene se odmah primjenjuju na sajtu')}
     <div class="dr-b">
       <div class="up"><div class="up-img" id="upBox">${p.img ? `<img src="${imgSrc(p)}" alt="">` : `<span class="muted small">Bez slike</span>`}</div><div style="display:grid;gap:8px"><p class="sec-t" style="margin:0">Fotografija</p><p class="muted small">PNG ili JPG, najbolje sa prozirnom ili svijetlom pozadinom. Slika se automatski smanjuje i optimizuje.</p><label class="btn" style="justify-self:start">${I.plus}Izaberi sliku<input type="file" accept="image/*" id="upFile" hidden></label></div></div>
-      <div class="grid3"><label class="in"><span>Kategorija</span><select id="pCat">${Object.entries(CAT).map(([k, l]) => `<option value="${k}" ${p.cat === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="in"><span>Pakovanje</span><input id="pSize" value="${esc(p.size)}"></label><label class="in"><span>Redoslijed</span><input id="pOrder" type="number" value="${p.order || 0}"></label></div>
+      <div class="grid3"><label class="in"><span>Kategorija</span><select id="pCat">${Object.entries(CAT).filter(([k]) => k !== 'set').map(([k, l]) => `<option value="${k}" ${p.cat === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="in"><span>Pakovanje</span><input id="pSize" value="${esc(p.size)}"></label><label class="in"><span>Redoslijed</span><input id="pOrder" type="number" value="${p.order || 0}"></label></div>
       <div class="grid3"><label class="in"><span>Cijena (€, sa PDV)</span><input id="pPrice" type="number" step="0.01" value="${p.price}"></label><label class="in"><span>Stara cijena (akcija)</span><input id="pOld" type="number" step="0.01" value="${p.old || ''}" placeholder="—"></label><label class="in"><span>Nabavna cijena (€)</span><input id="pCost" type="number" step="0.01" value="${p.cost}"></label></div>
       <div class="sum" id="pCalc"></div>
       <div class="grid2"><label class="in"><span>Na stanju (kom)</span><input id="pStock" type="number" value="${p.stock}" ${isNew ? '' : 'disabled'}><small>${isNew ? 'Početna zaliha' : 'Stanje se mijenja kroz Zalihe → Prijem / Otpis'}</small></label><label class="in"><span>Upozori ispod (kom)</span><input id="pMin" type="number" min="0" value="${p.min ?? ''}" placeholder="Kao za sve: ${S().lowStock}"><small>Prazno = opšte pravilo iz Podešavanja (${S().lowStock} kom)</small></label></div>
@@ -816,15 +971,20 @@ function productDrawer(id) {
       Object.assign(p, { cat: $('#pCat', d).value, size: $('#pSize', d).value.trim(), order: +$('#pOrder', d).value || 0, price: +$('#pPrice', d).value || 0, old: +$('#pOld', d).value || 0, cost: +$('#pCost', d).value || 0, min: $('#pMin', d).value === '' ? null : Math.max(0, +$('#pMin', d).value), active: $('#pAct', d).checked, badge: $('#pBest', d).checked ? 'best' : '', scent: $('#pLav', d).checked });
       if (isNew) { p.id = p.name.me.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) + '-' + Math.random().toString(36).slice(2, 5); p.stock = +$('#pStock', d).value || 0; db.products.push(p); if (p.stock) db.moves.unshift({ id: uid('MV'), date: new Date().toISOString(), pid: p.id, qty: p.stock, type: 'prijem', cost: p.cost, note: 'Početna zaliha', ref: '' }); }
       else { const i = db.products.findIndex(x => x.id === id); db.products[i] = Object.assign(db.products[i], p, { stock: db.products[i].stock }); }
+      syncSetPrices();                                 // promjena cijene mijenja i „pojedinačno“ u setovima koji sadrže ovaj proizvod
+      // nova fotografija proizvoda → nova automatska slika setova u kojima je taj proizvod
+      if (!isNew && p.img !== img0) setsWith(id).filter(x => x.autoImg).forEach(x => setComposite(x.items).then(u => { if (u && prod(x.id)) { prod(x.id).img = u; save(); if (route === 'proizvodi' && !drawerEl) render(); } }));
       if (save() !== false) { closeDrawer(); render(); toast(isNew ? 'Proizvod dodat na sajt' : 'Izmjene sačuvane — vidljive na sajtu'); }
     };
-    const del = $('#pDel', d); if (del) del.onclick = () => confirmBox(`Obrisati proizvod <b>${esc(p.name.me)}</b>? Ako želite samo da ga uklonite sa sajta, koristite „Sakrij“.`, 'Obriši', () => { db.products = db.products.filter(x => x.id !== id); save(); render(); toast('Proizvod obrisan'); });
+    const del = $('#pDel', d); if (del) del.onclick = () => { const used = setsWith(id); if (used.length) return toast(`<b>Proizvod je u setu</b>Prvo ga izbacite iz: ${used.map(x => esc(x.name.me)).join(', ')}`, 'warn', true); delProduct(); };
+    const delProduct = () => confirmBox(`Obrisati proizvod <b>${esc(p.name.me)}</b>? Ako želite samo da ga uklonite sa sajta, koristite „Sakrij“.`, 'Obriši', () => { db.products = db.products.filter(x => x.id !== id); save(); render(); toast('Proizvod obrisan'); });
   });
 }
 
 /* ---------- ZALIHE ---------- */
 VIEWS.zalihe = v => {
-  const P = db.products.filter(p => !q || JSON.stringify(p.name).toLowerCase().includes(q));
+  const P = db.products.filter(p => !isBundle(p) && (!q || JSON.stringify(p.name).toLowerCase().includes(q)));
+  const B = db.products.filter(isBundle);
   const pcs = P.reduce((a, p) => a + p.stock, 0), valC = P.reduce((a, p) => a + p.stock * p.cost, 0), valR = P.reduce((a, p) => a + p.stock * p.price, 0), low = P.filter(p => p.stock <= minOf(p)).length;
   const sold30 = id => validOrders().filter(o => Date.now() - new Date(o.date) < 30 * DAY).reduce((a, o) => a + o.items.filter(i => i.id === id).reduce((x, i) => x + i.q, 0), 0);
   const TYPE = { prijem: ['Prijem', 'p-done'], prodaja: ['Prodaja', 'p-conf'], otpis: ['Otpis', 'p-cancel'], korekcija: ['Korekcija', 'p-gray'], povrat: ['Povrat', 'p-ship'] };
@@ -837,17 +997,20 @@ VIEWS.zalihe = v => {
   <div class="card" style="padding:8px;margin-bottom:18px"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Proizvod</th><th>Stanje</th><th class="num">Upozori ispod</th><th class="num">Prodato 30 dana</th><th class="num">Dovoljno za</th><th class="num">Vrijednost</th><th>Status</th></tr></thead><tbody>
     ${P.map(p => { const s30 = sold30(p.id), days = s30 ? Math.round(p.stock / (s30 / 30)) : null; return `<tr class="clk" data-mvp="${p.id}"><td><div style="display:flex;align-items:center;gap:12px"><img src="${imgSrc(p)}" alt="" style="width:38px;height:44px;object-fit:contain;background:var(--blush-2);border-radius:10px;padding:3px"><span><b>${esc(p.name.me)}</b><small>${esc(p.size)}</small></span></div></td><td style="min-width:150px"><b class="mono">${p.stock}</b> kom<div class="stockbar ${p.stock <= 0 ? 'out' : p.stock <= minOf(p) ? 'low' : ''}" style="margin-top:6px"><i style="width:${clamp(p.stock / Math.max(minOf(p) * 4, 1) * 100, 3, 100)}%"></i></div></td><td class="num">${minOf(p)}</td><td class="num">${s30}</td><td class="num">${days === null ? '—' : days + ' dana'}</td><td class="num">${eur(p.stock * p.cost)}</td><td>${p.stock <= 0 ? '<span class="pill p-cancel">Nema</span>' : p.stock <= minOf(p) ? '<span class="pill p-ship">Naručiti</span>' : '<span class="pill p-done">U redu</span>'}</td></tr>`; }).join('')}
   </tbody></table></div><div class="mlist">${P.map(p => `<div class="mcard" data-mvp="${p.id}"><div class="mc-top"><span style="display:flex;gap:10px;align-items:center"><img src="${imgSrc(p)}" alt="" style="width:34px;height:40px;object-fit:contain"><b>${esc(p.name.me)}</b></span>${p.stock <= 0 ? '<span class="pill p-cancel">Nema</span>' : p.stock <= minOf(p) ? '<span class="pill p-ship">Naručiti</span>' : '<span class="pill p-done">U redu</span>'}</div><div class="stockbar ${p.stock <= minOf(p) ? 'low' : ''}"><i style="width:${clamp(p.stock / Math.max(minOf(p) * 4, 1) * 100, 3, 100)}%"></i></div><div class="mc-bot"><small class="muted">${p.size} · upozori ispod ${minOf(p)}</small><b class="mono">${p.stock} kom</b></div></div>`).join('')}</div></div>
+  ${B.length ? `<div class="card" style="margin-bottom:18px"><div class="card-h"><div><h3>Setovi</h3><p>Pakuju se iz zaliha proizvoda — nemaju svoje stanje. Prodaja seta skida proizvode koji su u njemu.</p></div></div>
+    <div class="lines">${B.map(p => { const n = stk(p), lim = p.items.map(i => ({ c: prod(i.id), n: prod(i.id) ? Math.floor((+prod(i.id).stock || 0) / i.q) : 0 })).sort((a, b) => a.n - b.n)[0]; return `<div class="ln-i clk" data-setedit="${p.id}"><img src="${imgSrc(p)}" alt=""><span><b>${esc(p.name.me)}</b><small>${p.items.map(i => { const c = prod(i.id); return i.q + '× ' + esc(c ? c.name.me + ' ' + c.size : 'obrisan proizvod'); }).join(' · ')}</small></span><span style="text-align:right"><b class="mono">${n}</b><small>${n > 0 ? 'može se složiti' : 'ne može se složiti'}${lim && lim.c ? ' · ograničava: ' + esc(lim.c.name.me) + ' ' + esc(lim.c.size) : ''}</small></span></div>`; }).join('')}</div></div>` : ''}
   <div class="card"><div class="card-h"><h3>Kretanje robe</h3><p>Poslednjih 60 promjena</p></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Datum</th><th>Proizvod</th><th>Vrsta</th><th class="num">Količina</th><th>Napomena</th></tr></thead><tbody>
     ${db.moves.slice(0, 60).map(m => { const p = prod(m.pid); return `<tr><td>${fDate(m.date)}<small>${fTime(m.date)}</small></td><td><b>${esc(p ? p.name.me : m.pid)}</b><small>${p ? p.size : ''}</small></td><td>${(t => `<span class="pill ${t[1]}">${t[0]}</span>`)(TYPE[m.type] || [m.type, 'p-gray'])}</td><td class="num"><b class="mono" style="color:${m.qty > 0 ? 'var(--ok)' : 'var(--bad)'}">${m.qty > 0 ? '+' : ''}${m.qty}</b></td><td>${esc(m.note || '')}${m.ref ? `<small>${esc(m.ref)}</small>` : ''}</td></tr>`; }).join('')}
   </tbody></table></div><div class="mlist">${db.moves.slice(0, 30).map(m => { const p = prod(m.pid); return `<div class="mcard"><div class="mc-top"><b>${esc(p ? p.name.me : m.pid)}</b><b class="mono" style="color:${m.qty > 0 ? 'var(--ok)' : 'var(--bad)'}">${m.qty > 0 ? '+' : ''}${m.qty}</b></div><div class="mc-bot"><small class="muted">${fDate(m.date)} · ${esc(m.note || '')}</small>${(t => `<span class="pill ${t[1]}">${t[0]}</span>`)(TYPE[m.type] || [m.type, 'p-gray'])}</div></div>`; }).join('')}</div></div>`;
   $$('[data-mv]', v).forEach(b => b.onclick = () => moveDrawer(b.dataset.mv));
   $$('[data-mvp]', v).forEach(r => r.onclick = () => moveDrawer('prijem', r.dataset.mvp));
+  $$('[data-setedit]', v).forEach(r => r.onclick = () => setDrawer(r.dataset.setedit));
 };
 function moveDrawer(type, pid) {
   const T = { prijem: ['Prijem robe', 'Roba stigla od proizvođača — dodaje se na stanje'], otpis: ['Otpis', 'Oštećena, istekla ili izgubljena roba — skida se sa stanja'], korekcija: ['Popis / korekcija', 'Upišite stvarno stanje nakon popisa'] }[type];
   openDrawer(`${drH(T[0], T[1])}<div class="dr-b">
     <div class="chips" id="mvT">${['prijem', 'otpis', 'korekcija'].map(k => `<button class="chip ${k === type ? 'on' : ''}" data-t="${k}">${{ prijem: 'Prijem', otpis: 'Otpis', korekcija: 'Korekcija' }[k]}</button>`).join('')}</div>
-    <label class="in"><span>Proizvod</span><select id="mvP">${db.products.map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${esc(p.name.me)} · ${p.size} (stanje ${p.stock})</option>`).join('')}</select></label>
+    <label class="in"><span>Proizvod</span><select id="mvP">${db.products.filter(p => !isBundle(p)).map(p => `<option value="${p.id}" ${p.id === pid ? 'selected' : ''}>${esc(p.name.me)} · ${p.size} (stanje ${p.stock})</option>`).join('')}</select></label>
     <div class="grid2"><label class="in"><span>${type === 'korekcija' ? 'Stvarno stanje (kom)' : 'Količina (kom)'}</span><input id="mvQ" type="number" min="0" value="${type === 'prijem' ? 50 : ''}"></label>${type === 'prijem' ? `<label class="in"><span>Nabavna cijena (€/kom)</span><input id="mvC" type="number" step="0.01"></label>` : '<span></span>'}</div>
     <label class="in"><span>${type === 'prijem' ? 'Dokument (ulazna faktura / otpremnica)' : 'Razlog'}</span><input id="mvN" placeholder="${type === 'prijem' ? 'npr. UL-2026-24, Biounik d.o.o.' : 'npr. oštećeno u transportu'}"></label>
     <div class="sum" id="mvSum"></div></div>
@@ -1055,7 +1218,7 @@ VIEWS.podesavanja = v => {
     <div class="savebar" id="saveBar"><span>Imate nesačuvane izmjene</span><div class="quick"><button type="button" class="btn sm" id="setUndo" style="background:transparent;color:var(--cream);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)">Poništi</button><button type="submit" class="btn sm honey">${I.check}Sačuvaj izmjene</button></div></div>
   </form></div>`;
   const f = $('#setF'); let dirty = false;
-  const lowPrev = () => { const n = Math.max(0, +f.lowStock.value || 0); const L = db.products.filter(p => p.active !== false && p.stock <= (p.min != null && p.min !== '' ? +p.min : n)); $('#lowPrev').innerHTML = L.length ? `<span class="pill p-ship">${L.length} ${L.length === 1 ? 'proizvod je' : 'proizvoda je'} trenutno ispod granice</span>${L.map(p => `<span class="lp"><img src="${imgSrc(p)}" alt="">${esc(p.name.me)} ${esc(p.size)} · <b>${p.stock}</b></span>`).join('')}` : `<span class="pill p-done">Svi proizvodi su iznad granice</span>`; };
+  const lowPrev = () => { const n = Math.max(0, +f.lowStock.value || 0); const L = db.products.filter(p => p.active !== false && !isBundle(p) && p.stock <= (p.min != null && p.min !== '' ? +p.min : n)); $('#lowPrev').innerHTML = L.length ? `<span class="pill p-ship">${L.length} ${L.length === 1 ? 'proizvod je' : 'proizvoda je'} trenutno ispod granice</span>${L.map(p => `<span class="lp"><img src="${imgSrc(p)}" alt="">${esc(p.name.me)} ${esc(p.size)} · <b>${p.stock}</b></span>`).join('')}` : `<span class="pill p-done">Svi proizvodi su iznad granice</span>`; };
   lowPrev(); f.lowStock.addEventListener('input', lowPrev);
   const markDirty = () => { if (!dirty) { dirty = true; $('#saveBar').classList.add('on'); } };
   const grabML = () => { s.pauseMsg[setLang] = f.pauseMsg.value; s.hours[setLang] = f.hours.value; s.bar[setLang] = [0, 1, 2].map(i => f['bar' + i].value); };
@@ -1114,7 +1277,7 @@ $('#logout').onclick = logout;
 function startShell() {
   $('#login').hidden = true; $('#shell').hidden = false;
   route = location.hash.slice(1) || 'pregled'; render(true);
-  const lows = db.products.filter(p => p.active !== false && p.stock <= minOf(p));
+  const lows = db.products.filter(p => p.active !== false && !isBundle(p) && p.stock <= minOf(p));
   if (lows.length) setTimeout(() => toast(`<b>${lows.length === 1 ? 'Jedan proizvod je pri kraju' : lows.length + ' proizvoda je pri kraju'}</b>${lows.slice(0, 3).map(p => esc(p.name.me) + ' ' + esc(p.size) + ' (' + p.stock + ')').join(', ')}`, 'warn', true), 1400);
   anim($('.side'), [{ transform: 'translateX(-30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 700 });
 }

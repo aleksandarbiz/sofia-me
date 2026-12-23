@@ -37,6 +37,7 @@ Ako se promijeni katalog u `assets/js/data.js`: `node tools/make-seed.js` (utič
 ## Kako radi (ukratko)
 
 - **Stanje robe** se mijenja samo razlikom (+/−) u jednoj transakciji. Porudžbina prolazi samo ako svega ima; ako dvoje kupaca potvrde isti posljednji komad, jedan dobija poruku šta je preostalo.
+- **Setovi** se prave u aplikaciji (Proizvodi → Novi set): izbor proizvoda i količina, cijena, opis, fotografija (ili je aplikacija sama složi od fotografija proizvoda). Set je proizvod kategorije `set` sa poljem `items`; precrtana cijena je zbir pojedinačnih cijena. Podrazumijevano set nema svoje stanje (`stockMode: items`): broj setova se računa iz stanja proizvoda u njemu, a prodaja skida te proizvode — set i pojedinačni proizvodi dijele istu zalihu. `stockMode: own` je za unaprijed upakovane setove sa svojim stanjem. Sajt sam prikazuje sastav, uštedu, istaknuti set na početnoj i ponudu „zamijeni za set“ u korpi.
 - **Cijene** pri porudžbini uvijek dolaze iz baze; ako se cijena promijeni dok kupac gleda korpu, sajt osvježi iznos i traži novu potvrdu.
 - **Aplikacija** radi nad kopijom podataka i serveru šalje samo razliku; nove porudžbine i upiti stižu sami (provjera na 12 s). Bez veze — izmjena se pamti i šalje kad se veza vrati.
 - **Bezbjednost**: lozinke kao hash, sesijski kolačić HttpOnly + SameSite=Strict, CSRF žeton na svakom upisu, ograničenje pokušaja prijave (10 / 15 min) i slanja obrazaca, provjera fotografija prije čuvanja.

@@ -444,3 +444,25 @@ svg{display:block}
 /* veza sa serverom */
 .live[data-state=saving]{color:#7a5b12;background:var(--honey-2)}.live[data-state=saving] i{background:#b98a1e}
 .live[data-state=offline]{color:var(--bad);background:var(--bad-bg)}.live[data-state=offline] i{background:var(--bad);animation:none}
+
+/* ---------- setovi ---------- */
+.set-pick{max-height:min(440px,55vh);overflow:auto;padding:2px;margin:-2px}
+.set-pick .ln-i{transition:box-shadow .25s,background .25s}
+.set-pick .ln-i.on{background:var(--cream);box-shadow:inset 0 0 0 2px var(--green)}
+.set-pick .ln-i.dim img{opacity:.55}
+.set-disc{display:flex;gap:6px;flex-wrap:wrap}
+.set-disc button{height:44px;padding:0 13px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:800;font-size:13px;color:var(--green);transition:background .25s,color .25s}
+.set-disc button:hover{background:var(--green);color:var(--cream)}
+.set-mode{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.set-mode label{display:flex;gap:10px;align-items:flex-start;padding:14px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer;transition:box-shadow .25s,background .25s}
+.set-mode label.on{background:var(--cream);box-shadow:inset 0 0 0 2px var(--green)}
+.set-mode input{margin-top:3px;accent-color:var(--green)}
+.set-mode b{display:block;font-size:13.5px;color:var(--green-deep)}
+.set-mode small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:2px}
+.set-mini{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 2px;min-height:38px}
+.set-mini span{position:relative;width:32px;height:38px;border-radius:9px;background:var(--blush-2);display:grid;place-items:center}
+.set-mini img{width:26px;height:32px;object-fit:contain}
+.set-mini i{position:absolute;right:-3px;bottom:-3px;font-style:normal;font-size:9.5px;font-weight:800;padding:1px 4px;border-radius:999px;background:var(--green);color:var(--cream)}
+.set-in{display:block;margin-top:3px;color:var(--green)!important;font-weight:600}
+.ln-i.clk{cursor:pointer}
+@media(max-width:640px){.set-mode{grid-template-columns:1fr}}

@@ -195,6 +195,27 @@ function product_row(array $r): array {
     $p['id'] = $r['id']; $p['stock'] = (int)$r['stock']; $p['active'] = (bool)$r['active']; $p['order'] = (int)$r['sort'];
     return $p;
 }
+/* ---------- setovi ----------
+   Set je proizvod kategorije „set“ sa spiskom proizvoda koje sadrži (items).
+   stockMode 'items' (podrazumijevano): set nema svoje stanje — pakuje se iz zaliha proizvoda u njemu.
+   stockMode 'own': set je unaprijed upakovan i vodi se kao zaseban artikal. */
+function clean_items($items, string $selfId): array {
+    $out = []; $seen = [];
+    foreach ((is_array($items) ? $items : []) as $it) {
+        $id = is_array($it) ? ($it['id'] ?? null) : null; $qty = is_array($it) ? (int)($it['q'] ?? 0) : 0;
+        if (!valid_id($id) || $id === $selfId || isset($seen[$id]) || $qty < 1 || $qty > 99) continue;
+        $seen[$id] = 1; $out[] = ['id' => $id, 'q' => $qty];
+        if (count($out) >= 30) break;
+    }
+    return $out;
+}
+/** Proizvodi čije se stanje skida kad se proda jedan komad ovog artikla (null = običan artikal sa svojim stanjem). */
+function bundle_parts(array $p): ?array {
+    if (($p['cat'] ?? '') !== 'set' || ($p['stockMode'] ?? 'items') === 'own') return null;
+    $items = clean_items($p['items'] ?? [], (string)($p['id'] ?? ''));
+    return $items ?: null;
+}
+
 function doc_row(array $r): array {
     $d = jd($r['data']);
     $d[$r['kind'] === 'order' ? 'no' : 'id'] = $r['id'];

@@ -27,7 +27,9 @@ window.SOFIA_SHOP = {
 
 window.SOFIA_PRODUCTS = [
   {
-    id: 'set', img: 'assets/img/set.webp', cat: 'set', size: '5 kom', price: 19.90, old: 21.80, stock: 24, badge: 'best', wide: true,
+    id: 'set', img: 'assets/img/set.webp', cat: 'set', size: '5 kom', price: 19.90, old: 21.80, stock: 0, badge: 'best', wide: true,
+    // SET: spisak proizvoda u setu; stanje seta se računa iz njihovog stanja (stockMode 'items'). Setovi se prave i mijenjaju u aplikaciji.
+    items: [{ id: 'kuhinja', q: 1 }, { id: 'kupatilo', q: 1 }, { id: 'staklo', q: 1 }, { id: 'podovi', q: 1 }, { id: 'sudovi-1l', q: 1 }], stockMode: 'items', feat: true,
     name: { me: 'Set za čišćenje cijele kuće', en: 'Whole-home cleaning set', ru: 'Набор для уборки всего дома' },
     short: { me: 'Pet proizvoda za svaki kutak doma — kuhinja, kupatilo, staklo, podovi i posuđe.', en: 'Five products for every corner of your home — kitchen, bathroom, glass, floors and dishes.', ru: 'Пять средств для каждого уголка дома — кухня, ванная, стекло, полы и посуда.' },
     desc: { me: 'Kompletna SOFIA linija u jednom paketu. Sredstvo za podove 950 ml, staklo 750 ml, kupatilo 750 ml, kuhinju 750 ml i posuđe 1 l. Blaga formula sa više od 98% sastojaka prirodnog porijekla, nježna prema koži i bezbjedna za udisanje.', en: 'The complete SOFIA line in one package: floor cleaner 950 ml, glass 750 ml, bathroom 750 ml, kitchen 750 ml and dish liquid 1 l. A mild formula with over 98% ingredients of natural origin, gentle on skin and safe to breathe.', ru: 'Вся линейка SOFIA в одном наборе: средство для полов 950 мл, для стекла 750 мл, для ванной 750 мл, для кухни 750 мл и для посуды 1 л. Мягкая формула: более 98% ингредиентов природного происхождения, бережна к коже и безопасна при вдыхании.' },
@@ -429,9 +431,9 @@ window.SOFIA_BTS = [
   { img: 'assets/img/g-fabrika.webp', place: 'Šimanovci, RS', t: { me: 'Fabrika i logistika', en: 'Factory & logistics', ru: 'Завод и логистика' }, d: { me: 'Moderni proizvodni pogon i sopstveni vozni park.', en: 'A modern production plant with its own fleet.', ru: 'Современное производство и собственный автопарк.' } },
   { img: 'assets/img/g-sjediste.webp', place: 'Šimanovci, RS', t: { me: 'Sjedište proizvođača', en: 'Manufacturer HQ', ru: 'Штаб-квартира производителя' }, d: { me: 'Više od 20 godina istraživanja pod jednim krovom.', en: 'Over 20 years of research under one roof.', ru: 'Более 20 лет исследований под одной крышей.' } }
 ];
-Object.assign(window.SOFIA_I18N.me, { 'bts.kicker': 'Iza scene', 'bts.title': 'Od laboratorije do vaše police.', 'bts.lead': 'Zavirite u proizvodnju SOFIA linije — tamo gdje nauka postaje čist dom.', 'bts.hint': 'Prevucite karticu ili kliknite poglavlje', 'bts.credit': 'Fotografije: Agrounik d.o.o., Šimanovci' });
-Object.assign(window.SOFIA_I18N.en, { 'bts.kicker': 'Behind the scenes', 'bts.title': 'From the lab to your shelf.', 'bts.lead': 'Take a look inside SOFIA production — where science becomes a clean home.', 'bts.hint': 'Swipe the card or tap a chapter', 'bts.credit': 'Photos: Agrounik d.o.o., Šimanovci' });
-Object.assign(window.SOFIA_I18N.ru, { 'bts.kicker': 'За кулисами', 'bts.title': 'Из лаборатории — на вашу полку.', 'bts.lead': 'Загляните на производство SOFIA — туда, где наука превращается в чистый дом.', 'bts.hint': 'Смахните карточку или выберите главу', 'bts.credit': 'Фото: Agrounik d.o.o., Шимановци' });
+Object.assign(window.SOFIA_I18N.me, { 'set.n': '{n} proizvoda u setu', 'set.in': 'U setu', 'set.sep': 'Pojedinačno', 'set.you': 'Štedite', 'set.more': 'Još setova', 'badge.set': 'Ušteda', 'up.swapT2': 'Imate {n} od {m} proizvoda iz seta „{s}“', 'up.swapD2': 'Za samo +{x} uzmite cijeli set i dobijate još {k}.', 'up.swapD0': 'Isti proizvodi u setu koštaju {x} manje.', 'up.swapP': '{k} proizvoda', 'up.swapP1': 'jedan proizvod', 'bts.kicker': 'Iza scene', 'bts.title': 'Od laboratorije do vaše police.', 'bts.lead': 'Zavirite u proizvodnju SOFIA linije — tamo gdje nauka postaje čist dom.', 'bts.hint': 'Prevucite karticu ili kliknite poglavlje', 'bts.credit': 'Fotografije: Agrounik d.o.o., Šimanovci' });
+Object.assign(window.SOFIA_I18N.en, { 'set.n': '{n} products in the set', 'set.in': 'In the set', 'set.sep': 'Bought separately', 'set.you': 'You save', 'set.more': 'More sets', 'badge.set': 'Save', 'up.swapT2': 'You have {n} of the {m} products in the “{s}” set', 'up.swapD2': 'For just +{x} get the whole set and {k} more.', 'up.swapD0': 'The same products cost {x} less as a set.', 'up.swapP': '{k} products', 'up.swapP1': 'one product', 'bts.kicker': 'Behind the scenes', 'bts.title': 'From the lab to your shelf.', 'bts.lead': 'Take a look inside SOFIA production — where science becomes a clean home.', 'bts.hint': 'Swipe the card or tap a chapter', 'bts.credit': 'Photos: Agrounik d.o.o., Šimanovci' });
+Object.assign(window.SOFIA_I18N.ru, { 'set.n': 'Товаров в наборе: {n}', 'set.in': 'В наборе', 'set.sep': 'По отдельности', 'set.you': 'Экономия', 'set.more': 'Ещё наборы', 'badge.set': 'Выгода', 'up.swapT2': 'У вас {n} из {m} товаров набора «{s}»', 'up.swapD2': 'Всего +{x} — и весь набор ваш: ещё {k}.', 'up.swapD0': 'Те же товары в наборе стоят на {x} дешевле.', 'up.swapP': 'товаров: {k}', 'up.swapP1': 'один товар', 'bts.kicker': 'За кулисами', 'bts.title': 'Из лаборатории — на вашу полку.', 'bts.lead': 'Загляните на производство SOFIA — туда, где наука превращается в чистый дом.', 'bts.hint': 'Смахните карточку или выберите главу', 'bts.credit': 'Фото: Agrounik d.o.o., Шимановци' });
 
 Object.assign(window.SOFIA_I18N.me, { 'form.fail': 'Poruka nije poslata — provjerite internet vezu i pokušajte ponovo, ili nas pozovite.', 'form.slow': 'Previše pokušaja za kratko vrijeme. Sačekajte nekoliko minuta pa pokušajte ponovo.', 'co.changed': 'Cijene ili dostava su upravo ažurirani — provjerite iznos pa potvrdite ponovo.', 'co.sending': 'Šaljemo porudžbinu…', 'shop.offline': 'Prodavnica se trenutno ažurira — porudžbine primamo za nekoliko minuta. Pozovite nas ako je hitno.', 'pause.msg': 'Online prodaja je trenutno pauzirana — porudžbine primamo uskoro. Hvala na strpljenju!', 'pause.toast': 'Prodaja je trenutno pauzirana.' });
 Object.assign(window.SOFIA_I18N.en, { 'form.fail': 'Your message was not sent — check your connection and try again, or give us a call.', 'form.slow': 'Too many attempts in a short time. Please wait a few minutes and try again.', 'co.changed': 'Prices or delivery have just been updated — please check the total and confirm again.', 'co.sending': 'Sending your order…', 'shop.offline': 'The shop is being updated — we will be taking orders again in a few minutes. Call us if it is urgent.', 'pause.msg': 'Online sales are paused for now — we will be taking orders again soon. Thank you!', 'pause.toast': 'Sales are currently paused.' });
@@ -508,7 +510,7 @@ Object.assign(window.SOFIA_I18N.ru, {
     p.id = r[1]; p.img = 'assets/img/' + r[2] + '.webp'; p.size = r[3]; p.price = r[4]; p.old = r[5]; p.stock = r[6]; if (r[3] === '5 l') p.big = true;
     P.push(p);
   });
-  window.SOFIA_SHOP.catalogV = 2;
+  window.SOFIA_SHOP.catalogV = 3;
   window.SOFIA_CATALOG = clone(P);   // netaknuta kopija kataloga (aplikacija iz nje dopunjava svoju bazu)
 })();
 Object.assign(window.SOFIA_I18N.me, {
@@ -585,7 +587,7 @@ window.SOFIA_APPLY_SETTINGS = function (s) {
   // dopuna baze novim katalogom (v2: pakovanja od 5 l, Nero Sept, nove fotografije) — jednom, bez diranja cijena i stanja
   if (Array.isArray(db.products) && (db.catalogV || 1) < window.SOFIA_SHOP.catalogV) {
     var have = {}; db.products.forEach(function (p) { have[p.id] = p; });
-    window.SOFIA_CATALOG.forEach(function (c, i) {
+    if ((db.catalogV || 1) < 2) window.SOFIA_CATALOG.forEach(function (c, i) {
       var p = have[c.id];
       if (!p) { p = JSON.parse(JSON.stringify(c)); p.cost = +(c.price * (c.brand === 'nero' ? 0.62 : 0.5)).toFixed(2); p.min = null; p.active = true; p.order = 100 + i; db.products.push(p); return; }
       if (/^assets\/img\/[a-z0-9]+\.webp$/.test(p.img || '') && p.img !== c.img) p.img = c.img;   // nije mijenjana u aplikaciji → nova fotografija
@@ -593,9 +595,19 @@ window.SOFIA_APPLY_SETTINGS = function (s) {
       if (p.id === 'podovi' && p.size === '900 ml') p.size = '950 ml';
       if (p.id === 'set') ['me', 'en', 'ru'].forEach(function (l) { if (p.desc && p.desc[l]) p.desc[l] = p.desc[l].replace('900 ml', '950 ml').replace('900 мл', '950 мл'); });
     });
+    // v3: setovi se sastavljaju u aplikaciji — postojeći set dobija spisak proizvoda i stanje iz njih
+    db.products.forEach(function (p) {
+      if (p.cat !== 'set' || (Array.isArray(p.items) && p.items.length)) return;
+      var c = window.SOFIA_CATALOG.filter(function (x) { return x.id === p.id; })[0];
+      p.items = c && c.items ? JSON.parse(JSON.stringify(c.items)).filter(function (i) { return have[i.id]; }) : [];
+      p.stockMode = p.items.length ? 'items' : 'own'; p.feat = !!(c && c.feat);
+    });
     db.catalogV = window.SOFIA_SHOP.catalogV;
     try { localStorage.setItem('sofia_db', JSON.stringify(db)); } catch (e) {}
   }
+  // proizvodi sakriveni sa sajta koji ulaze u neki set — potrebni samo za prikaz sastava seta
+  window.SOFIA_PARTS = {};
+  (ENV.api ? (db.parts || []) : (db.products || []).filter(function (p) { return p.active === false; })).forEach(function (p) { window.SOFIA_PARTS[p.id] = p; });
   if (ENV.api && Array.isArray(db.products)) {
     window.SOFIA_PRODUCTS = db.products.filter(function (p) { return p.active !== false; });
   } else if (Array.isArray(db.products) && db.products.length) {

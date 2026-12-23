@@ -1,5 +1,5 @@
 {
- "catalogV": 2,
+ "catalogV": 3,
  "products": [
   {
    "id": "set",
@@ -8,9 +8,33 @@
    "size": "5 kom",
    "price": 19.9,
    "old": 21.8,
-   "stock": 24,
+   "stock": 0,
    "badge": "best",
    "wide": true,
+   "items": [
+    {
+     "id": "kuhinja",
+     "q": 1
+    },
+    {
+     "id": "kupatilo",
+     "q": 1
+    },
+    {
+     "id": "staklo",
+     "q": 1
+    },
+    {
+     "id": "podovi",
+     "q": 1
+    },
+    {
+     "id": "sudovi-1l",
+     "q": 1
+    }
+   ],
+   "stockMode": "items",
+   "feat": true,
    "name": {
     "me": "Set za čišćenje cijele kuće",
     "en": "Whole-home cleaning set",

@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 const SF_PUBLIC_SETTINGS = ['paused', 'siteLowFrom', 'shippingPrice', 'freeShippingFrom', 'phone', 'email', 'instagram', 'facebook', 'tiktok', 'company', 'bar', 'hours', 'pauseMsg'];
 
+function public_product(array $p): array {
+    unset($p['cost'], $p['min']);                      // nabavne cijene i interne granice ne izlaze na sajt
+    return $p;
+}
 function public_catalog(): array {
-    $P = [];
-    foreach (q('SELECT * FROM sf_products WHERE active = 1 ORDER BY sort, id') as $r) {
-        $p = product_row($r);
-        unset($p['cost'], $p['min']);                  // nabavne cijene i interne granice ne izlaze na sajt
-        $P[] = $p;
+    $P = []; $hidden = []; $stock = []; $need = [];
+    foreach (q('SELECT * FROM sf_products ORDER BY sort, id') as $r) {
+        $p = product_row($r); $stock[$r['id']] = (int)$r['stock'];
+        if ($p['active']) { $P[] = public_product($p); if (($p['cat'] ?? '') === 'set') foreach (clean_items($p['items'] ?? [], $r['id']) as $c) $need[$c['id']] = 1; }
+        else $hidden[$r['id']] = $p;
     }
+    // proizvodi koji su sakriveni sa sajta, ali ulaze u neki set: sajt ih treba samo da bi prikazao sastav seta
+    $parts = [];
+    foreach ($hidden as $id => $p) if (isset($need[$id])) $parts[] = ['id' => $id, 'name' => $p['name'] ?? [], 'size' => $p['size'] ?? '', 'img' => $p['img'] ?? '', 'price' => (float)($p['price'] ?? 0)];
     $s = settings(); $pub = [];
     foreach (SF_PUBLIC_SETTINGS as $k) if (array_key_exists($k, $s)) $pub[$k] = $s[$k];
-    return ['products' => $P, 'settings' => $pub, 'v' => catalog_version(), 't' => (int)round(microtime(true) * 1000)];
+    return ['products' => $P, 'parts' => $parts, 'stock' => $stock, 'settings' => $pub, 'v' => catalog_version(), 't' => (int)round(microtime(true) * 1000)];
 }
 
 /** Sajt ovo učitava kao <script>, prije data.js — proizvodi, cijene, stanje i podešavanja iz baze. */
@@ -42,10 +49,8 @@ function api_img(): void {
 
 /** Lagana provjera stanja koju sajt zove svakih pola minuta i prije potvrde porudžbine. */
 function api_stock(): void {
-    $m = [];
-    foreach (q('SELECT id, stock FROM sf_products WHERE active = 1') as $r) $m[$r['id']] = (int)$r['stock'];
     $s = settings();
-    out(['ok' => true, 'stock' => $m, 'paused' => !empty($s['paused']), 'v' => catalog_version()]);
+    out(['ok' => true, 'stock' => stock_map(), 'paused' => !empty($s['paused']), 'v' => catalog_version()]);
 }
 /** Mijenja se kad se u aplikaciji promijeni proizvod ili podešavanje — sajt tada osvježi katalog. */
 function catalog_version(): int {
@@ -81,33 +86,54 @@ function api_order(): void {
         $want[$id] = ($want[$id] ?? 0) + $qty;
     }
     if (!$want || count($want) > 40) fail(422, 'items');
-    ksort($want);                                       // isti redoslijed zaključavanja → nema uzajamnog blokiranja
 
     $s = settings();
     if (!empty($s['paused'])) fail(409, 'paused');
 
     $pdo = db();
     $pdo->beginTransaction();
-    $ph = implode(',', array_fill(0, count($want), '?'));
+    // koje redove zaključavamo: poručene artikle i, za setove, proizvode od kojih se set pakuje
+    $in_list = fn(array $ids) => implode(',', array_fill(0, count($ids), '?'));
+    $ids = array_keys($want);
+    foreach (q('SELECT id, data FROM sf_products WHERE id IN (' . $in_list($ids) . ')', $ids) as $r) {
+        foreach ((bundle_parts(['id' => $r['id']] + jd($r['data'])) ?? []) as $c) $ids[] = $c['id'];
+    }
+    $ids = array_values(array_unique($ids));
     $rows = [];
-    foreach (q("SELECT * FROM sf_products WHERE id IN ($ph) FOR UPDATE", array_keys($want)) as $r) $rows[$r['id']] = $r;
+    foreach (q('SELECT * FROM sf_products WHERE id IN (' . $in_list($ids) . ') FOR UPDATE', $ids) as $r) $rows[$r['id']] = $r;
+    $more = [];                                          // sastav seta je izmijenjen baš u ovom trenutku → zaključaj i nove proizvode
+    foreach ($want as $id => $qty) if (isset($rows[$id])) foreach ((bundle_parts(product_row($rows[$id])) ?? []) as $c) if (!isset($rows[$c['id']])) $more[$c['id']] = 1;
+    if ($more) foreach (q('SELECT * FROM sf_products WHERE id IN (' . $in_list(array_keys($more)) . ') FOR UPDATE', array_keys($more)) as $r) $rows[$r['id']] = $r;
 
-    // 1) stanje: niko ne može poručiti više nego što stvarno postoji, ni kad dvoje potvrde u istoj sekundi
-    $conflict = [];
+    // 1) stanje: niko ne može poručiti više nego što stvarno postoji, ni kad dvoje potvrde u istoj sekundi.
+    //    Set i pojedinačni proizvodi dijele isto stanje, pa se potražnja sabira po proizvodu.
+    $rem = []; foreach ($rows as $id => $r) $rem[$id] = max(0, (int)$r['stock']);
+    $conflict = []; $lines = [];
     foreach ($want as $id => $qty) {
-        $r = $rows[$id] ?? null;
-        $have = ($r && $r['active']) ? max(0, (int)$r['stock']) : 0;
-        if ($have < $qty) $conflict[] = ['id' => $id, 'want' => $qty, 'have' => $have];
+        $p = isset($rows[$id]) ? product_row($rows[$id]) : null;
+        if (!$p || !$p['active']) { $conflict[] = ['id' => $id, 'want' => $qty, 'have' => 0]; continue; }
+        $bundle = bundle_parts($p);
+        $parts = $bundle ?? [['id' => $id, 'q' => 1]];
+        $can = PHP_INT_MAX;
+        foreach ($parts as $c) $can = min($can, isset($rem[$c['id']]) ? intdiv($rem[$c['id']], $c['q']) : 0);
+        $take = min($qty, $can);
+        foreach ($parts as $c) if (isset($rem[$c['id']])) $rem[$c['id']] -= $take * $c['q'];
+        if ($take < $qty) $conflict[] = ['id' => $id, 'want' => $qty, 'have' => $take];
+        $lines[$id] = ['p' => $p, 'q' => $qty, 'parts' => $parts, 'bundle' => $bundle !== null];
     }
     if ($conflict) { $pdo->rollBack(); out(['ok' => false, 'error' => 'stock', 'conflict' => $conflict, 'stock' => stock_map()], 409); }
 
     // 2) cijene su uvijek sa servera; ako se iznos razlikuje od onog koji je kupac vidio, ne naplaćujemo prećutno
     $items = []; $sub = 0.0;
-    foreach ($want as $id => $qty) {
-        $p = product_row($rows[$id]);
-        $price = round((float)($p['price'] ?? 0), 2);
-        $items[] = ['id' => $id, 'q' => $qty, 'price' => $price, 'name' => (string)($p['name']['me'] ?? $id), 'size' => (string)($p['size'] ?? '')];
-        $sub += $price * $qty;
+    foreach ($lines as $id => $L) {
+        $p = $L['p']; $price = round((float)($p['price'] ?? 0), 2);
+        $it = ['id' => $id, 'q' => $L['q'], 'price' => $price, 'name' => (string)($p['name']['me'] ?? $id), 'size' => (string)($p['size'] ?? '')];
+        if ($L['bundle']) {                              // sastav seta u trenutku prodaje — po njemu se pakuje i, ako zatreba, vraća roba
+            $it['parts'] = [];
+            foreach ($L['parts'] as $c) { $cp = product_row($rows[$c['id']]); $it['parts'][] = ['id' => $c['id'], 'q' => $c['q'], 'name' => (string)($cp['name']['me'] ?? $c['id']), 'size' => (string)($cp['size'] ?? '')]; }
+        }
+        $items[] = $it;
+        $sub += $price * $L['q'];
     }
     $sub = round($sub, 2);
     $free = (float)($s['freeShippingFrom'] ?? 0);
@@ -128,11 +154,14 @@ function api_order(): void {
     }
     if (!$no) { $pdo->rollBack(); fail(500, 'number'); }
 
-    foreach ($items as $it) {
-        q('UPDATE sf_products SET stock = stock - ? WHERE id = ?', [$it['q'], $it['id']]);
-        $cost = (float)(jd($rows[$it['id']]['data'])['cost'] ?? 0);
-        q('INSERT INTO sf_moves (id, created_at, pid, qty, type, note, ref, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          ['MV-' . bin2hex(random_bytes(8)), iso_to_sql($now), $it['id'], -$it['q'], 'prodaja', 'Web porudžbina', $no, $cost]);
+    foreach ($lines as $id => $L) {
+        foreach ($L['parts'] as $c) {
+            $n = $L['q'] * $c['q'];
+            q('UPDATE sf_products SET stock = stock - ? WHERE id = ?', [$n, $c['id']]);
+            $cost = (float)(jd($rows[$c['id']]['data'])['cost'] ?? 0);
+            q('INSERT INTO sf_moves (id, created_at, pid, qty, type, note, ref, cost) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+              ['MV-' . bin2hex(random_bytes(8)), iso_to_sql($now), $c['id'], -$n, 'prodaja', one_line('Web porudžbina' . ($L['bundle'] ? ' · set: ' . ($L['p']['name']['me'] ?? $id) : ''), 255), $no, $cost]);
+        }
     }
     change('order', $no);
     $pdo->commit();
@@ -146,7 +175,10 @@ function api_order(): void {
 
 function order_lines(array $doc): string {
     $t = '';
-    foreach ($doc['items'] as $i) $t .= sprintf("  %d × %s %s — %s\n", $i['q'], $i['name'], $i['size'], eur($i['q'] * $i['price']));
+    foreach ($doc['items'] as $i) {
+        $t .= sprintf("  %d × %s %s — %s\n", $i['q'], $i['name'], $i['size'], eur($i['q'] * $i['price']));
+        foreach (($i['parts'] ?? []) as $c) $t .= sprintf("        · %d × %s %s\n", $c['q'], $c['name'], $c['size']);
+    }
     return $t;
 }
 function mail_order_shop(string $no, array $d, array $s): void {

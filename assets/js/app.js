@@ -65,6 +65,23 @@
   const litres = p => { const m = /^([\d.,]+)\s*(ml|l)$/i.exec((p.size || '').trim()); if (!m) return 0; const n = parseFloat(m[1].replace(',', '.')); return m[2].toLowerCase() === 'ml' ? n / 1000 : n; };
   const perLitre = p => { const l = litres(p); return l ? p.price / l : 0; };
   const pctOff = p => p.old > p.price ? Math.round((1 - p.price / p.old) * 100) : 0;
+  /* ---------------- SETOVI ----------------
+     Set je proizvod kategorije „set“ sa spiskom proizvoda (items) — pravi se i mijenja u aplikaciji.
+     Redovna (precrtana) cijena seta je zbir pojedinačnih cijena; stanje seta se računa iz stanja proizvoda u njemu
+     (osim kad je set unaprijed upakovan: stockMode 'own'). */
+  const PARTS = window.SOFIA_PARTS || {};
+  const partInfo = id => byId(id) || PARTS[id] || null;
+  const isSet = p => !!p && p.cat === 'set';
+  const setItems = p => isSet(p) && Array.isArray(p.items) ? p.items.filter(i => i && i.q > 0 && partInfo(i.id)) : [];
+  const setComplete = p => isSet(p) && Array.isArray(p.items) && p.items.length > 0 && p.items.every(i => i && i.q > 0 && partInfo(i.id));
+  const bundleParts = p => (isSet(p) && p.stockMode !== 'own' && Array.isArray(p.items) && p.items.length) ? p.items : null;
+  const setPieces = p => setItems(p).reduce((a, i) => a + i.q, 0);
+  const setSum = p => +setItems(p).reduce((a, i) => a + partInfo(i.id).price * i.q, 0).toFixed(2);
+  const sizeOf = p => setComplete(p) ? t('set.n', { n: setPieces(p) }) : p.size;
+  const allSets = () => P.filter(p => isSet(p) && setComplete(p));
+  const featSet = () => { const a = P.filter(isSet); return a.find(p => p.feat) || a[0] || null; };
+  function normSets() { P.forEach(p => { if (setComplete(p)) { const sum = setSum(p); p.old = sum > p.price + 0.004 ? sum : 0; } }); }
+  normSets();
   const siblings = p => p.group ? P.filter(x => x.group === p.group).sort((a, b) => litres(a) - litres(b)) : [];
 
   /* ---------------- logo ---------------- */
@@ -220,13 +237,13 @@
   function card(p) {
     const badges = [];
     if (p.badge === 'best') badges.push(`<span class="badge">${t('badge.best')}</span>`);
-    if (p.old > p.price && p.badge !== 'best') badges.push(`<span class="badge badge-sale">${t('badge.sale')} −${pctOff(p)}%</span>`);
+    if (p.old > p.price && (p.badge !== 'best' || isSet(p))) badges.push(`<span class="badge badge-sale">${t(isSet(p) ? 'badge.set' : 'badge.sale')} −${pctOff(p)}%</span>`);
     if (p.big && !isNero(p)) badges.push(`<span class="badge badge-big">${t('badge.big')}</span>`);
     if (p.scent && !p.big) badges.push(`<span class="badge badge-lav">${t('badge.lav')}</span>`);
     return `<article class="pcard${p.wide ? ' wide' : ''}${p.big ? ' big' : ''}${isNero(p) ? ' is-nero' : ''}" data-r="up" data-id="${p.id}">
       <div class="pc-media" data-open="${p.id}"><div class="pc-badges">${badges.join('')}</div><img src="${p.img}" alt="${p.name[lang]}" loading="lazy"></div>
       <div class="pc-body">
-        <div class="pc-top"><span>${p.size}</span>${stockLabel(p)}</div>
+        <div class="pc-top"><span>${sizeOf(p)}</span>${stockLabel(p)}</div>
         <h3 class="pc-name" data-open="${p.id}">${p.name[lang]}</h3>
         <p class="pc-short">${p.short[lang]}</p>
         <div class="pc-foot"><span class="pc-price">${money(p.price)}${p.old ? `<s>${money(p.old)}</s>` : ''}</span>
@@ -282,10 +299,7 @@
     ffObserve();
     $('#faq').innerHTML = [1, 2, 3, 4, 5].map(i => `<div class="faq-item" data-r="up"><button class="faq-q"><span>${t('faq.q' + i)}</span><span class="pm"></span></button><div class="faq-a"><p>${t('faq.a' + i)}</p></div></div>`).join('');
     $('#ftrProducts').innerHTML = P.filter(p => p.id !== 'sudovi-05' && !p.big).map(p => `<li><a href="#proizvod-${p.id}" data-go="proizvod-${p.id}">${p.name[lang]}</a></li>`).join('');
-    // set može biti sakriven ili obrisan u aplikaciji — tada se cijela traka sa setom ne prikazuje
-    const s = byId('set'), sb = $('.set-banner'), sbSec = sb && (sb.closest('section') || sb);
-    if (sbSec) sbSec.hidden = !s;
-    if (s) { $('.js-set-price').textContent = money(s.price); $('.js-set-old').textContent = s.old > s.price ? money(s.old) : ''; const sv = $('.js-set-save'); sv.textContent = money(Math.max(0, s.old - s.price)); sv.closest('.pill-save').hidden = !(s.old > s.price); if (s.img) $('#setImg').src = s.img; }
+    renderSetBanner();
     renderRoomTabs();
     setRoom(roomIdx, false);
     renderNero();
@@ -463,27 +477,36 @@
         <a href="#proizvodi" data-go="proizvodi" class="pd-back" data-r="up">${ICON.arrowL}<span>${t('p.back')}</span></a>
         <p class="kicker" data-r="up">${t(room)}</p>
         <h1 class="h-xl" data-r="clip">${p.name[lang]}</h1>
-        <div class="pd-meta" data-r="up"><span class="size-pill">${p.size}</span>${p.scent ? `<span class="lav-pill">${t('badge.lav')}</span>` : ''}${pctOff(p) ? `<span class="sale-pill">${t('badge.sale')} −${pctOff(p)}%</span>` : ''}${stockLabel(p, true)}</div>
+        <div class="pd-meta" data-r="up"><span class="size-pill">${sizeOf(p)}</span>${p.scent ? `<span class="lav-pill">${t('badge.lav')}</span>` : ''}${pctOff(p) ? `<span class="sale-pill">${t(isSet(p) ? 'badge.set' : 'badge.sale')} −${pctOff(p)}%</span>` : ''}${stockLabel(p, true)}</div>
         <p class="lead" data-r="up">${p.short[lang]}</p>
         ${sib.length > 1 ? `<div class="pd-var" data-r="up"><small>${t('p.pack')}</small><div class="var-row">${sib.map(x => `<a href="#proizvod-${x.id}" data-go="proizvod-${x.id}" class="var${x.id === p.id ? ' on' : ''}"><b>${x.size}</b><span>${money(x.price)}</span></a>`).join('')}</div></div>` : ''}
         <div class="price" data-r="up">${money(p.price)}${p.old ? ` <s style="font-size:20px;color:var(--muted);font-family:var(--sans)">${money(p.old)}</s>` : ''}${pl && litres(p) !== 1 ? `<small class="perl">${t('p.perl', { x: money(pl) })}</small>` : ''}</div>
         <div class="pd-buy" data-r="up" style="margin-top:22px"><div class="qty"><button data-q="-1">−</button><span id="pdQty">${pdQty}</span><button data-q="1">+</button></div>
           <button class="btn btn-primary magnetic" data-add="${p.id}" data-qty="pd"><span>${t('cta.add')}</span>${ICON.bag.replace('<svg', '<svg style="stroke-width:1.8"')}</button></div>
+        ${setBoxHTML(p)}
         <div data-r="up"><div class="tabs-h">${['desc', 'use', 'free'].map(k => `<button data-tab="${k}" class="${k === pdTab ? 'on' : ''}">${t(k === 'free' && p.comp ? 'p.comp' : 'p.' + k)}</button>`).join('')}</div>
         <div class="tab-body" id="tabBody">${tabText(p, pdTab)}</div></div>
         <ul class="trust" data-r="up"><li>${ICON.truck}${t('p.t1')}</li><li>${ICON.cash}${t('p.t2')}</li><li>${ICON.factory}${t('p.t3')}</li></ul>
       </div>`;
     $('#pd').dataset.id = p.id;
-    const rel = P.filter(x => x.id !== p.id && (nero ? isNero(x) : (!isNero(x) && !x.big && x.id !== 'set' && x.id !== 'sudovi-05'))).slice(0, 4);
+    const rel = P.filter(x => x.id !== p.id && (nero ? isNero(x) : (!isNero(x) && !x.big && !isSet(x) && x.id !== 'sudovi-05'))).slice(0, 4);
     $('#related').innerHTML = rel.map(card).join('');
     bindMagnetic($('#pd')); bindTilt($('#related'));
+  }
+  /* sastav seta na stranici proizvoda: šta je unutra, koliko košta pojedinačno i kolika je ušteda */
+  function setBoxHTML(p) {
+    const its = setItems(p); if (!its.length) return '';
+    const sum = setSum(p), save = +(sum - p.price).toFixed(2);
+    return `<div class="set-box" data-r="up"><p class="set-box-h"><b>${t('set.in')}</b><span>${t('set.n', { n: setPieces(p) })}</span></p>
+      <ul class="set-list">${its.map(i => { const c = partInfo(i.id), live = !!byId(i.id); return `<li>${live ? `<a href="#proizvod-${c.id}" data-go="proizvod-${c.id}">` : '<span class="sl-row">'}<img src="${c.img}" alt="" loading="lazy"><i>${i.q}×</i><span><b>${c.name[lang] || c.name.me}</b><small>${c.size}</small></span><em>${money(c.price * i.q)}</em>${live ? '</a>' : '</span>'}</li>`; }).join('')}</ul>
+      ${save > 0.004 ? `<div class="set-math"><span>${t('set.sep')} <s>${money(sum)}</s></span><b>${t('set.you')} ${money(save)}</b></div>` : ''}</div>`;
   }
   function tabText(p, k) { return `<p>${k === 'desc' ? p.desc[lang] : k === 'use' ? p.use[lang] : p.comp ? (p.comp[lang] || p.comp.me) : t('p.freelist')}</p>`; }
   $('#pd').addEventListener('click', e => {
     const q = e.target.closest('[data-q]');
     if (q) {
       const id = $('#pd').dataset.id; syncStock(); const max = Math.max(1, room(id)), want = pdQty + +q.dataset.q;
-      if (+q.dataset.q > 0 && want > max) { const p = byId(id); toast(room(id) <= 0 ? t('stock.max', { n: p.stock }) : t('stock.only', { n: room(id) })); anim($('.pd-buy .qty'), [{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 360, fill: 'none' }); }
+      if (+q.dataset.q > 0 && want > max) { toast(room(id) <= 0 ? t('stock.max', { n: capOf(id) }) : t('stock.only', { n: room(id) })); anim($('.pd-buy .qty'), [{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 360, fill: 'none' }); }
       pdQty = clamp(want, 1, Math.min(20, max)); $('#pdQty').textContent = pdQty; anim($('#pdQty'), [{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], { duration: 400 });
     }
     const tb = e.target.closest('[data-tab]');
@@ -494,10 +517,29 @@
     }
   });
 
+  /* traka sa setom na početnoj: istaknuti set iz aplikacije (ili prvi po redu); ostali setovi ispod nje */
+  function renderSetBanner() {
+    normSets();
+    const s = featSet(), sb = $('.set-banner'), sec = sb && (sb.closest('section') || sb);
+    if (!sb) return;
+    if (sec) sec.hidden = !s;
+    if (!s) return;
+    $('[data-i18n="set.title"]', sb).textContent = s.name[lang] || s.name.me;
+    $('[data-i18n="set.lead"]', sb).textContent = s.short[lang] || s.short.me;
+    $('.js-set-price').textContent = money(s.price); $('.js-set-old').textContent = s.old > s.price ? money(s.old) : '';
+    const sv = $('.js-set-save'); sv.textContent = money(Math.max(0, s.old - s.price)); sv.closest('.pill-save').hidden = !(s.old > s.price);
+    if (s.img) $('#setImg').src = s.img;
+    $('[data-add]', sb).dataset.add = s.id;
+    const more = $('a[data-go]', sb); more.dataset.go = 'proizvod-' + s.id; more.setAttribute('href', '#proizvod-' + s.id);
+    const rest = P.filter(p => isSet(p) && p !== s).slice(0, 3), box = $('#moreSets');
+    if (box) { box.hidden = !rest.length; box.innerHTML = rest.length ? `<p class="kicker">${t('set.more')}</p><div class="grid-products">${rest.map(card).join('')}</div>` : ''; if (rest.length) { $$('[data-r]', box).forEach(e => e.classList.add('in')); bindTilt(box); } }
+  }
+
   /* ---------------- dynamic render ---------------- */
   function renderDynamic() {
-    const feat = ['set', 'kuhinja', 'podovi'].map(byId).filter(Boolean); P.forEach(p => { if (feat.length < 3 && !feat.includes(p) && !p.big) feat.push(p); });
+    const feat = [featSet(), byId('kuhinja'), byId('podovi')].filter(Boolean); P.forEach(p => { if (feat.length < 3 && !feat.includes(p) && !p.big) feat.push(p); });
     $('#featured').innerHTML = feat.map(card).join('');
+    renderSetBanner();
     bindTilt($('#featured'));
     renderChips(); renderShop(false);
     if (current.startsWith('proizvod-')) renderPD(current.slice(9));
@@ -700,25 +742,47 @@
      Na Hostingeru ovo radi server: provjera i skidanje sa stanja u jednoj transakciji
      (UPDATE … SET stock = stock − q WHERE stock >= q) — ko prvi potvrdi, taj dobija robu. */
   const BASE = Object.fromEntries(P.map(p => [p.id, +p.stock || 0]));
-  let srvStock = null, catV = (window.SOFIA_BOOT || {}).v ?? null, lastPull = 0;
+  let srvStock = (window.SOFIA_BOOT || {}).stock || null, catV = (window.SOFIA_BOOT || {}).v ?? null, lastPull = 0;
+  /* stvarno (fizičko) stanje po proizvodu — setovi koji se pakuju iz zaliha ovdje nemaju svoj broj */
   function stockMap() {
-    if (API) return Object.fromEntries(P.map(p => [p.id, srvStock ? (srvStock[p.id] ?? 0) : (+p.stock || 0)]));
+    if (API) return srvStock ? Object.assign({}, srvStock) : Object.assign({}, BASE);
     const db = store.get('sofia_db', null);
     const done = new Set(db && db.imported ? db.imported.orders : []);
     const m = Object.assign({}, db && Array.isArray(db.products) ? Object.fromEntries(db.products.map(p => [p.id, +p.stock || 0])) : BASE);
-    store.get('sofia_orders', []).forEach(o => { if (!done.has(o.no)) (o.items || []).forEach(i => { if (m[i.id] != null) m[i.id] -= i.q; }); });
+    store.get('sofia_orders', []).forEach(o => { if (!done.has(o.no)) (o.items || []).forEach(i => (i.parts || [{ id: i.id, q: 1 }]).forEach(c => { if (m[c.id] != null) m[c.id] -= i.q * c.q; })); });
     Object.keys(m).forEach(k => m[k] = Math.max(0, m[k]));
     return m;
   }
+  const partsOf = p => bundleParts(p) || [{ id: p.id, q: 1 }];
+  const fitIn = (p, rem) => Math.max(0, Math.min(...partsOf(p).map(c => Math.floor((rem[c.id] || 0) / c.q))));
+  const takeFrom = (p, n, rem) => partsOf(p).forEach(c => { rem[c.id] = (rem[c.id] || 0) - n * c.q; });
+  /* šta ostaje na stanju kad se odbije sve što je već u korpi (set i pojedinačni proizvodi dijele isto stanje) */
+  function remaining(extra) {
+    const rem = stockMap();
+    Object.keys(cart).forEach(id => { const p = byId(id); if (p) takeFrom(p, cart[id], rem); });
+    if (extra) Object.entries(extra).forEach(([id, n]) => { const p = byId(id); if (p) takeFrom(p, n, rem); });
+    return rem;
+  }
+  const fits = extra => Object.values(remaining(extra)).every(n => n >= 0);
   function syncStock() {
     const m = stockMap(); let changed = false; const adj = [];
-    P.forEach(p => { if (m[p.id] != null && m[p.id] !== p.stock) { p.stock = m[p.id]; changed = true; } });
-    Object.keys(cart).forEach(id => { const p = byId(id); if (!p || cart[id] <= p.stock) return; adj.push({ id, want: cart[id], have: p.stock }); if (p.stock > 0) cart[id] = p.stock; else delete cart[id]; });
+    P.forEach(p => { const n = fitIn(p, m); if (n !== p.stock) { p.stock = n; changed = true; } });
+    // korpa se svodi na ono što stvarno postoji — redom kojim je punjena
+    const rem = Object.assign({}, m);
+    Object.keys(cart).forEach(id => {
+      const p = byId(id); if (!p) return;
+      const can = Math.min(cart[id], fitIn(p, rem));
+      if (can < cart[id]) { adj.push({ id, want: cart[id], have: can }); if (can > 0) cart[id] = can; else delete cart[id]; }
+      takeFrom(p, can, rem);
+    });
     if (adj.length) store.set('sofia_cart', cart);
     if (changed || adj.length) refreshStockUI();
     return adj;
   }
-  const room = id => { const p = byId(id); return p ? Math.max(0, p.stock - (cart[id] || 0)) : 0; };
+  /* koliko komada još može u korpu / najviše koliko ovaj red u korpi može da naraste */
+  const room = id => { const p = byId(id); return p ? fitIn(p, remaining()) : 0; };
+  const capOf = id => (cart[id] || 0) + room(id);
+  P.forEach(p => { p.stock = fitIn(p, stockMap()); });
   function refreshStockUI() {
     $$('.pcard[data-id]').forEach(c => {
       const p = byId(c.dataset.id); if (!p) return;
@@ -755,9 +819,10 @@
       const wasPaused = !!SHOP.paused;
       window.SOFIA_APPLY_SETTINGS(j.settings || {});
       if (wasPaused !== !!SHOP.paused) { location.reload(); return true; }
-      srvStock = Object.fromEntries(j.products.map(p => [p.id, p.stock])); catV = j.v ?? catV;
-      Object.keys(cart).forEach(id => { const p = byId(id); if (!p) delete cart[id]; else if (cart[id] > p.stock) { if (p.stock > 0) cart[id] = p.stock; else delete cart[id]; } });
-      store.set('sofia_cart', cart);
+      srvStock = j.stock || Object.fromEntries(j.products.map(p => [p.id, p.stock])); catV = j.v ?? catV;
+      Object.keys(PARTS).forEach(k => delete PARTS[k]); (j.parts || []).forEach(x => { PARTS[x.id] = x; });
+      Object.keys(cart).forEach(id => { if (!byId(id)) delete cart[id]; });
+      store.set('sofia_cart', cart); normSets(); syncStock();
       applyI18n(); $$('.view.on [data-r]').forEach(e => e.classList.add('in'));
       renderCart(); renderCheckout();
       if (current.startsWith('proizvod-') && !byId(current.slice(9))) go('proizvodi');
@@ -789,7 +854,7 @@
     syncStock();
     if (pp.stock <= 0) { toast(t('stock.out')); return; }
     const r = room(id);
-    if (r <= 0) { toast(t('stock.max', { n: pp.stock })); bumpCart(); if (srcEl) anim(srcEl, [{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 360, fill: 'none' }); return; }
+    if (r <= 0) { toast(t('stock.max', { n: capOf(id) })); bumpCart(); if (srcEl) anim(srcEl, [{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 360, fill: 'none' }); return; }
     const capped = q > r; if (capped) q = r;
     cart[id] = (cart[id] || 0) + q; saveCart();
     if (capped) { setTimeout(() => toast(`<img src="${pp.img}" alt="">${t('stock.capped', { q })}`), 0); }
@@ -828,9 +893,9 @@
   function renderCart() {
     const list = cartList(), n = list.reduce((a, i) => a + i.q, 0);
     $('#cartCount').textContent = n;
-    $('#cartItems').innerHTML = list.length ? list.map(({ p, q }) => `<div class="ci"><img src="${p.img}" alt=""><div class="ci-info"><b>${p.name[lang]}</b><small>${p.size}</small>
-      <div class="ci-row"><div class="qty"><button data-cq="${p.id}" data-d="-1">−</button><span>${q}</span><button data-cq="${p.id}" data-d="1" class="${q >= p.stock ? 'max' : ''}">+</button></div><span class="ci-price">${money(p.price * q)}</span></div>
-      ${q >= p.stock ? `<small class="ci-max"><i></i>${t('stock.cartMax', { n: p.stock })}</small>` : (+SHOP.lowFrom && p.stock < +SHOP.lowFrom) ? `<small class="ci-max soft"><i></i>${t('stock.low', { n: p.stock })}</small>` : ''}
+    $('#cartItems').innerHTML = list.length ? list.map(({ p, q }) => `<div class="ci"><img src="${p.img}" alt=""><div class="ci-info"><b>${p.name[lang]}</b><small>${sizeOf(p)}</small>
+      <div class="ci-row"><div class="qty"><button data-cq="${p.id}" data-d="-1">−</button><span>${q}</span><button data-cq="${p.id}" data-d="1" class="${room(p.id) <= 0 ? 'max' : ''}">+</button></div><span class="ci-price">${money(p.price * q)}</span></div>
+      ${room(p.id) <= 0 ? `<small class="ci-max"><i></i>${t('stock.cartMax', { n: q })}</small>` : (+SHOP.lowFrom && p.stock < +SHOP.lowFrom) ? `<small class="ci-max soft"><i></i>${t('stock.low', { n: p.stock })}</small>` : ''}
       <button class="ci-rm" data-rm="${p.id}">${t('cart.remove')}</button></div></div>`).join('')
       : `<div class="empty">${ICON.bag}<p>${t('cart.empty')}</p><a href="#proizvodi" data-go="proizvodi" class="btn btn-primary"><span>${t('cart.emptycta')}</span></a></div>`;
     if (list.length) $('#cartItems').insertAdjacentHTML('beforeend', upsellHTML());
@@ -844,14 +909,13 @@
     const b = e.target.closest('[data-cq]');
     if (b) {
       const id = b.dataset.cq, d = +b.dataset.d;
-      if (d > 0) { syncStock(); if (room(id) <= 0) { toast(t('stock.max', { n: byId(id).stock })); const row = b.closest('.ci'); const mx = row && $('.ci-max', row); if (mx) anim(mx, [{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 360, fill: 'none' }); return; } }
-      cart[id] = clamp((cart[id] || 0) + d, 0, byId(id).stock); if (!cart[id]) delete cart[id]; saveCart();
+      if (d > 0) { syncStock(); if (room(id) <= 0) { toast(t('stock.max', { n: capOf(id) })); const row = b.closest('.ci'); const mx = row && $('.ci-max', row); if (mx) anim(mx, [{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 360, fill: 'none' }); return; } }
+      cart[id] = clamp((cart[id] || 0) + d, 0, d > 0 ? capOf(id) : 999); if (!cart[id]) delete cart[id]; saveCart();
     }
     const r = e.target.closest('[data-rm]'); if (r) { const ci = r.closest('.ci'); anim(ci, [{ opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: 'translateX(60px)' }], { duration: 350 }).onfinish = () => { delete cart[r.dataset.rm]; saveCart(); }; }
   });
 
   /* ---------------- CART UPSELL ---------------- */
-  const SET_ITEMS = ['kuhinja', 'kupatilo', 'staklo', 'podovi', 'sudovi-1l'];
   const COMPLEMENT = { kitchen: ['dish', 'glass'], bath: ['floor', 'glass'], glass: ['bath', 'kitchen'], floor: ['bath', 'kitchen'], dish: ['kitchen', 'glass'], set: ['dish'], nero: ['nero'] };
   function bestCombo(left) {
     // najmanji iznos ≥ preostalog, do 4 proizvoda; prednost: bez ponavljanja, proizvodi kojih nema u korpi, manje komada
@@ -868,26 +932,38 @@
     };
     walk(0, [], 0); return best;
   }
-  const upShort = p => p.cat === 'set' ? ({ me: 'Set', en: 'Set', ru: 'Набор' })[lang] : isNero(p) ? p.name[lang].replace('Nero Sept ', '') + ' ' + p.size : t(CAT_LABEL[p.cat]) + (p.cat === 'dish' || p.big ? ' ' + p.size : '');
+  const upShort = p => isSet(p) ? ({ me: 'Set', en: 'Set', ru: 'Набор' })[lang] : isNero(p) ? p.name[lang].replace('Nero Sept ', '') + ' ' + p.size : t(CAT_LABEL[p.cat]) + (p.cat === 'dish' || p.big ? ' ' + p.size : '');
   // predlozi u korpi ostaju u „svijetu“ onoga što je već u korpi: Nero Sept i kanisteri od 5 l nude se samo kupcima koji ih već uzimaju
   function upPool() { const c = cartList().map(i => i.p), hasNero = c.some(isNero), hasBig = c.some(p => p.big && !isNero(p)); return P.filter(p => (isNero(p) ? hasNero : true) && (p.big && !isNero(p) ? hasBig : true)); }
   function upCard(p, left) {
     const unlock = left > 0 && p.price >= left;
     const after = left > 0 && !unlock ? t('up.after', { x: money(left - p.price) }) : '';
-    return `<div class="up-card${unlock ? ' unlock' : ''}"><img src="${p.img}" alt=""><b>${p.name[lang]}</b><small>${p.size}</small>
+    return `<div class="up-card${unlock ? ' unlock' : ''}"><img src="${p.img}" alt=""><b>${p.name[lang]}</b><small>${sizeOf(p)}</small>
       ${unlock ? `<span class="up-badge">${t('up.unlock')}</span>` : after ? `<span class="up-after">${after}</span>` : ''}
       <div class="up-foot"><span>${money(p.price)}</span><button class="up-add" data-upadd="${p.id}" aria-label="${t('cta.add')}">${ICON.plus}</button></div></div>`;
+  }
+  /* koji set najviše vrijedi ponuditi umjesto pojedinačnih proizvoda u korpi */
+  function swapPlan(set) {
+    const take = {}; let haveN = 0, haveSum = 0;
+    setItems(set).forEach(i => { const n = Math.min(cart[i.id] || 0, i.q); if (n > 0) { take[i.id] = n; haveN += n; haveSum += byId(i.id).price * n; } });
+    return { set, take, haveN, pieces: setPieces(set), diff: +(set.price - haveSum).toFixed(2) };
+  }
+  function canSwap(pl) { const extra = { [pl.set.id]: 1 }; Object.entries(pl.take).forEach(([id, n]) => extra[id] = -n); return fits(extra); }
+  function bestSwap() {
+    const c = allSets().filter(s => !cart[s.id] && s.stock > 0).map(swapPlan)
+      .filter(pl => pl.haveN >= 2 && pl.diff <= pl.set.price * 0.6 && (pl.pieces > pl.haveN || pl.diff < 0) && Object.keys(pl.take).every(id => byId(id)) && canSwap(pl))
+      .sort((a, b) => (b.haveN / b.pieces - a.haveN / a.pieces) || (a.diff - b.diff));
+    return c[0] || null;
   }
   function upsellHTML() {
     const s = subtotal(), left = +(SHOP.freeShippingFrom - s).toFixed(2);
     let html = '';
-    // 1) zamjena za set
-    const have = SET_ITEMS.filter(id => cart[id]);
-    const set = byId('set');
-    if (!cart.set && set && room('set') > 0 && have.length >= 2) {
-      const sumHave = have.reduce((a, id) => a + byId(id).price, 0), diff = set.price - sumHave;
-      html += `<div class="up-swap"><img src="${set.img}" alt=""><div><small>${t('up.swapK')}</small><b>${t('up.swapT', { n: have.length })}</b><span>${t('up.swapD', { x: money(Math.max(0, diff)), m: 5 - have.length })}</span>
-        <button class="up-swap-btn" data-upswap="1">${t('up.swapBtn')}</button></div></div>`;
+    // 1) zamjena za set: u korpi su već proizvodi iz nekog seta → ponudi cijeli set (bira se set sa najviše poklapanja)
+    const sw = bestSwap();
+    if (sw) {
+      const k = sw.pieces - sw.haveN, kTxt = k === 1 ? t('up.swapP1') : t('up.swapP', { k });
+      html += `<div class="up-swap"><img src="${sw.set.img}" alt=""><div><small>${t('up.swapK')}</small><b>${t('up.swapT2', { n: sw.haveN, m: sw.pieces, s: sw.set.name[lang] || sw.set.name.me })}</b><span>${sw.diff > 0.004 ? t('up.swapD2', { x: money(sw.diff), k: kTxt }) : t('up.swapD0', { x: money(-sw.diff) })}</span>
+        <button class="up-swap-btn" data-upswap="${sw.set.id}">${t('up.swapBtn')}</button></div></div>`;
     }
     // 2) najbrži put do besplatne dostave
     if (left > 0) {
@@ -916,9 +992,16 @@
     const a = e.target.closest('[data-upadd]');
     if (a) { const id = a.dataset.upadd; syncStock(); if (room(id) <= 0) { toast(t('stock.max', { n: byId(id).stock })); return; } const before = SHOP.freeShippingFrom - subtotal(); cart[id] = (cart[id] || 0) + 1; saveCart(); upFeedback(before, id); return; }
     const all = e.target.closest('[data-upall]');
-    if (all) { syncStock(); const need = {}; all.dataset.upall.split(',').forEach(id => need[id] = (need[id] || 0) + 1); if (Object.entries(need).some(([id, n]) => room(id) < n)) { toast(t('stock.changed')); renderCart(); return; } const before = SHOP.freeShippingFrom - subtotal(); Object.entries(need).forEach(([id, n]) => cart[id] = (cart[id] || 0) + n); saveCart(); upFeedback(before); return; }
+    if (all) { syncStock(); const need = {}; all.dataset.upall.split(',').forEach(id => need[id] = (need[id] || 0) + 1); if (!fits(need)) { toast(t('stock.changed')); renderCart(); return; } const before = SHOP.freeShippingFrom - subtotal(); Object.entries(need).forEach(([id, n]) => cart[id] = (cart[id] || 0) + n); saveCart(); upFeedback(before); return; }
     const sw = e.target.closest('[data-upswap]');
-    if (sw) { syncStock(); if (room('set') <= 0) { toast(t('stock.max', { n: byId('set').stock })); return; } const before = SHOP.freeShippingFrom - subtotal(); SET_ITEMS.forEach(id => { if (cart[id]) { cart[id]--; if (!cart[id]) delete cart[id]; } }); cart.set = (cart.set || 0) + 1; saveCart(); upFeedback(before, 'set'); }
+    if (sw) {
+      syncStock(); const set = byId(sw.dataset.upswap); if (!set) return;
+      const pl = swapPlan(set);
+      if (!canSwap(pl)) { toast(t('stock.changed')); renderCart(); return; }
+      const before = SHOP.freeShippingFrom - subtotal();
+      Object.entries(pl.take).forEach(([id, n]) => { cart[id] -= n; if (cart[id] <= 0) delete cart[id]; });
+      cart[set.id] = (cart[set.id] || 0) + 1; saveCart(); upFeedback(before, set.id);
+    }
   });
   function upFeedback(beforeLeft, id) {
     bumpCart();
@@ -942,7 +1025,7 @@
   /* ---------------- checkout ---------------- */
   function renderCheckout() {
     const list = cartList();
-    $('#coItems').innerHTML = list.length ? list.map(({ p, q }) => `<div class="co-line"><img src="${p.img}" alt=""><div>${p.name[lang]}<small>${p.size} × ${q}</small></div><b>${money(p.price * q)}</b></div>`).join('') : `<div class="empty">${ICON.bag}<p>${t('cart.empty')}</p></div>`;
+    $('#coItems').innerHTML = list.length ? list.map(({ p, q }) => `<div class="co-line"><img src="${p.img}" alt=""><div>${p.name[lang]}<small>${sizeOf(p)} × ${q}</small></div><b>${money(p.price * q)}</b></div>`).join('') : `<div class="empty">${ICON.bag}<p>${t('cart.empty')}</p></div>`;
     $('#coRows').innerHTML = rows();
     $('#placeOrder').disabled = !list.length; $('#placeOrder').style.opacity = list.length ? 1 : .5;
   }
@@ -993,7 +1076,7 @@
     }
     const no = 'SO-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + String(Math.floor(Math.random() * 9000) + 1000);
     const orders = store.get('sofia_orders', []);
-    orders.push({ no, date: new Date().toISOString(), customer: fd, lang, items: cartList().map(i => ({ id: i.p.id, q: i.q, price: i.p.price, name: i.p.name.me, size: i.p.size })), subtotal: subtotal(), shipping: shipping(), total: subtotal() + shipping() });
+    orders.push({ no, date: new Date().toISOString(), customer: fd, lang, items: cartList().map(i => { const it = { id: i.p.id, q: i.q, price: i.p.price, name: i.p.name.me, size: i.p.size }, bp = bundleParts(i.p); if (bp) it.parts = bp.map(c => { const x = partInfo(c.id) || { name: { me: c.id }, size: '' }; return { id: c.id, q: c.q, name: x.name.me, size: x.size }; }); return it; }), subtotal: subtotal(), shipping: shipping(), total: subtotal() + shipping() });
     store.set('sofia_orders', orders);
     done(no);
   });
