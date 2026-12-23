@@ -453,6 +453,15 @@ svg{display:block}
 .set-disc{display:flex;gap:6px;flex-wrap:wrap}
 .set-disc button{height:44px;padding:0 13px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:800;font-size:13px;color:var(--green);transition:background .25s,color .25s}
 .set-disc button:hover{background:var(--green);color:var(--cream)}
+.set-disc button.on{background:var(--green);color:var(--cream);box-shadow:none}
+.set-own{display:inline-flex;align-items:center;gap:2px;height:44px;padding:0 12px 0 11px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:800;font-size:13px;color:var(--green);transition:box-shadow .25s,background .25s}
+.set-own:focus-within{box-shadow:inset 0 0 0 2px var(--green)}
+.set-own.on{background:var(--cream);box-shadow:inset 0 0 0 2px var(--green)}
+.set-own b,.set-own i{font-style:normal;font-weight:800}
+.in .set-own input,.in .set-own input:focus{width:46px;height:40px;border:0;outline:0;background:transparent;padding:0;font:inherit;font-weight:800;color:var(--green-deep);text-align:center;box-shadow:none;-moz-appearance:textfield}
+.in .set-own input::-webkit-outer-spin-button,.in .set-own input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.set-own input::placeholder{font-weight:600;color:var(--muted)}
+#sPctNote{display:block;margin-top:8px;color:var(--muted);font-size:12px;line-height:1.4}
 .set-mode{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .set-mode label{display:flex;gap:10px;align-items:flex-start;padding:14px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer;transition:box-shadow .25s,background .25s}
 .set-mode label.on{background:var(--cream);box-shadow:inset 0 0 0 2px var(--green)}

@@ -864,7 +864,7 @@ function setDrawer(id) {
       <div><p class="sec-t">1 · Šta je u setu</p><div class="lines set-pick" id="sItems">${pool.map(c => `<div class="ln-i${qOf(c.id) ? ' on' : ''}${c.active === false ? ' dim' : ''}" data-row="${c.id}" style="grid-template-columns:44px 1fr auto"><img src="${imgSrc(c)}" alt=""><span><b>${esc(c.name.me)}</b><small>${esc(c.size)} · ${eur(c.price)} · na stanju ${stk(c)}${c.active === false ? ' · skriven na sajtu' : ''}</small></span><span style="display:flex;align-items:center;gap:6px"><button type="button" class="icon-btn" data-d="-1" data-id="${c.id}" style="width:34px;height:34px">−</button><b class="mono" data-q="${c.id}" style="min-width:20px;text-align:center">${qOf(c.id)}</b><button type="button" class="icon-btn" data-d="1" data-id="${c.id}" style="width:34px;height:34px">+</button></span></div>`).join('')}</div></div>
       <div><p class="sec-t">2 · Cijena</p>
         <div class="grid2"><label class="in"><span>Cijena seta (€, sa PDV)</span><input id="sPrice" type="number" step="0.01" min="0" value="${p.price || ''}"></label>
-          <div class="in"><span>Popust na zbir pojedinačnih cijena</span><div class="set-disc" id="sDisc">${[10, 15, 20, 25, 30].map(n => `<button type="button" data-p="${n}">−${n}%</button>`).join('')}</div></div></div>
+          <div class="in"><span>Popust na zbir pojedinačnih cijena</span><div class="set-disc" id="sDisc">${[10, 15, 20, 25, 30].map(n => `<button type="button" data-p="${n}">−${n}%</button>`).join('')}<label class="set-own" title="Upišite svoj popust u procentima"><b>−</b><input id="sPct" type="number" min="0" max="90" step="0.5" inputmode="decimal" placeholder="svoj" aria-label="Svoj popust u procentima"><i>%</i></label></div><small id="sPctNote">Ponuđeni popusti zaokružuju cijenu na 10 centi; svoj popust se računa tačno u cent.</small></div></div>
         <div class="sum" id="sCalc" style="margin-top:12px"></div></div>
       <div><p class="sec-t">3 · Naziv i opis</p><div id="sTxt">${txt()}</div></div>
       <div><p class="sec-t">4 · Fotografija</p><div class="up"><div class="up-img" id="sBox">${p.img ? `<img src="${imgSrc(p)}" alt="">` : `<span class="muted small">Složiće se sama</span>`}</div><div style="display:grid;gap:8px"><p class="muted small" id="sImgNote"></p><div class="quick"><label class="btn">${I.plus}Svoja fotografija<input type="file" accept="image/*" id="sFile" hidden></label><button type="button" class="btn" id="sAuto">${I.box}Složi od proizvoda</button></div></div></div></div>
@@ -894,15 +894,34 @@ function setDrawer(id) {
       p.items = p.items.filter(i => i.id !== pid); if (n) p.items.push({ id: pid, q: n });
       p.items.sort((a, b2) => pool.findIndex(x => x.id === a.id) - pool.findIndex(x => x.id === b2.id));
       $(`[data-q="${pid}"]`, d).textContent = n; $(`[data-row="${pid}"]`, d).classList.toggle('on', n > 0);
-      imgStale = !p.autoImg && !!p.img && JSON.stringify(p.items) !== items0; calc(); redraw();
+      imgStale = !p.autoImg && !!p.img && JSON.stringify(p.items) !== items0; if (pct !== null) applyPct(pct, true); calc(); redraw();
     };
-    $('#sDisc', d).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; const sum = setSumP(p); if (!sum) return toast('Prvo dodajte proizvode u set', 'warn'); $('#sPrice', d).value = (Math.round(sum * (1 - b.dataset.p / 100) * 10) / 10).toFixed(2); calc(); };
-    $('#sPrice', d).addEventListener('input', calc); $('#sMode', d).onchange = calc;
+    /* popust u procentima: ponuđeni ili svoj. Izabrani procenat se pamti, pa cijena prati izmjene sastava;
+       čim se cijena upiše ručno, vodi cijena, a polje za procenat samo pokazuje koliki je to popust. */
+    let pct = null, exact = false;
+    const pctUI = () => { $$('#sDisc [data-p]', d).forEach(b => b.classList.toggle('on', pct !== null && !exact && +b.dataset.p === pct)); $('.set-own', d).classList.toggle('on', pct !== null && exact); };
+    const showPct = () => { const sum = setSumP(p), pr = +$('#sPrice', d).value || 0, el = $('#sPct', d); if (document.activeElement === el) return; if (pct !== null) { el.value = String(pct); return; } el.value = sum && pr && pr < sum ? String(Math.round((1 - pr / sum) * 1000) / 10) : ''; };
+    function applyPct(n, quiet, own) {
+      const sum = setSumP(p);
+      if (!sum) { if (!quiet) toast('Prvo dodajte proizvode u set', 'warn'); return false; }
+      if (own !== undefined) exact = own;
+      const raw = sum * (1 - n / 100);
+      pct = n; $('#sPrice', d).value = (exact ? Math.round(raw * 100 + 1e-6) / 100 : Math.round(raw * 10 + 1e-6) / 10).toFixed(2); pctUI(); showPct(); return true;
+    }
+    $('#sDisc', d).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; if (applyPct(+b.dataset.p, false, false)) calc(); };
+    $('#sPct', d).addEventListener('input', e => {
+      const raw = e.target.value.replace(',', '.'); if (raw === '') { pct = null; pctUI(); return; }
+      const n = +raw; if (!(n >= 0)) return;
+      if (n > 90) { e.target.value = '90'; toast('Najveći popust je 90%', 'warn'); }
+      if (applyPct(Math.min(90, n), false, true)) calc();
+    });
+    $('#sPct', d).addEventListener('blur', showPct);
+    $('#sPrice', d).addEventListener('input', () => { pct = null; pctUI(); showPct(); calc(); }); $('#sMode', d).onchange = calc;
     const grab = () => $$('#sTxt [data-k]', d).forEach(el => p[el.dataset.k][lang] = el.value);
     $('#sTxt', d).addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; grab(); lang = b.dataset.l; $('#sTxt', d).innerHTML = txt(); });
     $('#sFile', d).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { p.img = await compressImg(f); p.autoImg = false; imgStale = false; $('#sBox', d).innerHTML = `<img src="${p.img}" alt="">`; calc(); } catch (x) { toast('Slika nije učitana', 'warn'); } };
     $('#sAuto', d).onclick = async () => { if (!p.items.length) return toast('Prvo dodajte proizvode u set', 'warn'); p.autoImg = true; p.img = ''; imgStale = false; await redraw(); calc(); };
-    calc(); if (isNew || !p.img) redraw();
+    calc(); showPct(); if (isNew || !p.img) redraw();
     $('#sSave', d).onclick = async () => {
       grab();
       const pr = +$('#sPrice', d).value || 0, pcs = setPcs(p), sum = setSumP(p);
